@@ -8,7 +8,16 @@
 - _Nothing yet._
 
 ### Fixed
-- _Nothing yet._
+- **The live strip reads the live position from the right place.** Checked against the venue's
+  own account on 2026-11-29 with Live running on the Message: `.../live/{id}/current_item_time`,
+  the path beta.25 moved to, is a 404, and Planning Center's own link is
+  `.../live/current_item_time`. The strip now follows the link the Live record hands back, takes
+  the item's title from the running order when Planning Center does not include it, and falls
+  back to the item times Live stamps inside the service window. Planning Center's answer is
+  logged once per plan.
+- **The watcher no longer stops after the first service of the morning.** A plan was treated
+  as finished when *any* of its times had been ended in Live, so a 9:30 service ended in Live
+  stopped the watch with an 11:00 still to come. Now only the last time counts.
 
 ## [2.0.0-beta.25] - 2026-11-21
 

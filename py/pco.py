@@ -1,5 +1,6 @@
 import base64
 import datetime
+import json
 import logging
 import re
 import time
@@ -2101,13 +2102,18 @@ def plan_end(plan_id: str, headers: Dict[str, str]) -> Tuple[Optional[str], bool
     data = _http_get(f"{BASE_URL}/plans/{key}/plan_times", headers, params={"per_page": 50})
     latest: Optional[datetime.datetime] = None
     finished = False
+    # ⛔⛔ Finished only when the LAST time has been ended in Live. "Any time"
+    # stopped the watcher at 9:51 on 2026-11-29, mid first service, because an
+    # earlier time that morning had already been ended -- with a second
+    # service still to come.
+    latest_ended = False
     for item in ((data or {}).get('data') or []):
         attrs = item.get('attributes') or {}
-        if attrs.get('live_ends_at'):
-            finished = True
         ends = _parse_iso(attrs.get('ends_at'))
         if ends and (latest is None or ends > latest):
             latest = ends
+            latest_ended = bool(attrs.get('live_ends_at'))
+    finished = latest_ended
 
     result = (latest.isoformat() if latest else None, finished)
     if data is not None:
@@ -2304,8 +2310,14 @@ def _live_base(plan_id: str, headers: Dict[str, str]) -> Optional[str]:
     global _LAST_HTTP_ERROR
     key = str(plan_id)
     parent = _live_parent(key, headers)
-    live_id = _LIVE_IDS.get(key)
-    if not live_id:
+    # ⛔⛔ Verified against the venue's own account on 2026-11-29, mid-service:
+    # `.../live/{live_id}/current_item_time` is a **404**, and the Live record's
+    # own `links.current_item_time` is `.../plans/{id}/live/current_item_time`
+    # -- no id. beta.25 "fixed" the strip onto the 404 path from a reading of
+    # the docs. So follow the link Planning Center hands back, and fall back to
+    # the id-less path it showed us.
+    base = _LIVE_IDS.get(key)
+    if not base:
         payload = _http_get(f"{parent}/live", headers, expected=(404,))
         data = (payload or {}).get('data')
         if isinstance(data, list):
@@ -2319,11 +2331,106 @@ def _live_base(plan_id: str, headers: Dict[str, str]) -> Optional[str]:
                 _LIVE_PATH_LOGGED.add(key)
                 logger.info('PCO live: no Live record for plan %s at %s/live', key, parent)
             return None
-        _LIVE_IDS[key] = live_id
+        link = str(((data or {}).get('links') or {}).get('current_item_time') or '')
+        suffix = '/current_item_time'
+        base = link[:-len(suffix)] if link.endswith(suffix) else f"{parent}/live"
+        _LIVE_IDS[key] = base
         if key not in _LIVE_PATH_LOGGED:
             _LIVE_PATH_LOGGED.add(key)
-            logger.info('PCO live: plan %s reads its position from %s/live/%s', key, parent, live_id)
-    return f"{parent}/live/{live_id}"
+            logger.info('PCO live: plan %s reads its position from %s', key, base)
+    return base
+
+
+_LIVE_ANSWER_LOGGED: set = set()
+
+
+def _fill_from_running_order(plan_id, headers, described):
+    """Give an item with no title its title (and length) from the plan's items."""
+    if not described or not described.get('id') or described.get('title'):
+        return described
+    for row in running_order(plan_id, headers):
+        if row.get('id') == described['id']:
+            filled = dict(described)
+            filled['title'] = row.get('title') or ''
+            if not filled.get('length'):
+                filled['length'] = pco_live._seconds(row.get('length'))
+            return filled
+    return described
+
+
+def _log_live_answer_once(plan_id: str, raw: Optional[Dict[str, Any]]) -> None:
+    """Planning Center's own words for the current item, once per plan.
+
+    ⭐ The strip failed at the venue with nothing in the log to say why. One
+    INFO line per plan is cheap and settles the next argument from the log.
+    """
+    key = str(plan_id)
+    if key in _LIVE_ANSWER_LOGGED:
+        return
+    _LIVE_ANSWER_LOGGED.add(key)
+    try:
+        text = json.dumps(raw)[:1500]
+    except (TypeError, ValueError):
+        text = repr(raw)[:1500]
+    logger.info('PCO live: current_item_time for plan %s answered %s', key, text)
+
+
+def _inside_service_window(plan_id: str, headers: Dict[str, str], now: Optional[float] = None) -> bool:
+    """Whether now is within an hour either side of one of the plan's times."""
+    moment = time.time() if now is None else now
+    for start, end in _plan_time_windows(plan_id, headers):
+        if start - 3600 <= moment <= end + 3600:
+            return True
+    return False
+
+
+def _current_from_item_times(
+    plan_id: str,
+    headers: Dict[str, str],
+) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+    """(current, next) worked out from the plan's item times.
+
+    Current is the item time Live has started and not ended, the most recently
+    started if several are; next is the item after it in the running order.
+    """
+    parent = _live_parent(plan_id, headers)
+    data = _http_get(f"{parent}/items", headers,
+                     params={'include': 'item_times', 'per_page': 100}, expected=(404,))
+    if not data:
+        return (None, None)
+    times = {}
+    for entry in (data.get('included') or []):
+        if str(entry.get('type') or '').lower() == 'itemtime':
+            times[str(entry.get('id'))] = entry.get('attributes') or {}
+
+    rows = _rows(data)
+    best = None  # (started, index, attrs, times)
+    for index, row in enumerate(rows):
+        rel = (((row.get('relationships') or {}).get('item_times') or {}).get('data') or [])
+        for ref in rel:
+            t = times.get(str((ref or {}).get('id')))
+            if not t or not t.get('live_start_at') or t.get('live_end_at'):
+                continue
+            started = _parse_iso(t.get('live_start_at'))
+            if started and (best is None or started > best[0]):
+                best = (started, index, row, t)
+    if best is None:
+        return (None, None)
+
+    _started, index, row, t = best
+    current = pco_live.describe_item(row.get('attributes') or {}, t, row.get('id'))
+    nxt = None
+    if index + 1 < len(rows):
+        following = rows[index + 1]
+        nxt = pco_live.describe_item(following.get('attributes') or {}, {}, following.get('id'))
+    if str(plan_id) not in _LIVE_FALLBACK_LOGGED:
+        _LIVE_FALLBACK_LOGGED.add(str(plan_id))
+        logger.info('PCO live: plan %s position read from its item times (%s)',
+                    plan_id, current.get('title'))
+    return (current, nxt)
+
+
+_LIVE_FALLBACK_LOGGED: set = set()
 
 
 def forget_live_ids() -> None:
@@ -2372,12 +2479,25 @@ def _live_status_fresh(pco_cfg: Dict[str, Any]) -> Dict[str, Any]:
     # perfectly well, every 15 seconds, on a wall in the Green Room.
 
     current = _item_time(current_raw)
+    _log_live_answer_once(plan_id, current_raw)
+    # ⚠️ `include=item` comes back with no `included` on the venue's account,
+    # so the title is filled from the running order (cached, one request).
+    current = _fill_from_running_order(plan_id, headers, current)
     # ⚠️ Only asked for when something is actually running. A plan nobody has
     # started Live on would otherwise pay for two requests a tick, forever.
     nxt = None
     if current and current.get('started_at'):
-        nxt = _item_time(
-            _http_get(f"{base}/next_item_time", headers, params, expected=(404,)))
+        nxt = _fill_from_running_order(plan_id, headers, _item_time(
+            _http_get(f"{base}/next_item_time", headers, params, expected=(404,))))
+    elif base is not None and _inside_service_window(plan_id, headers):
+        # ⛔⛔ 2026-11-29, mid-service at the venue: the Producer was driving
+        # Live on the Message, the board found the plan's Live record, and
+        # `current_item_time` still came back empty -- "Live not running" for
+        # the whole service. The item times themselves are what Live stamps as
+        # it advances (`live_start_at` / `live_end_at`), so read those instead.
+        # ⚠️ Only inside the plan's own service window, so the rest of the
+        # week costs nothing extra.
+        current, nxt = _current_from_item_times(plan_id, headers)
 
     asked_at = time.time()
     state = pco_live.live_state(
