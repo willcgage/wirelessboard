@@ -8,6 +8,14 @@
 - _Nothing yet._
 
 ### Fixed
+- _Nothing yet._
+
+## [2.0.0-beta.26] - 2026-11-29
+
+A same-morning fix for the live strip, cut between two services. Checked against the venue's own
+Planning Center account with Live running, so the strip asks where Planning Center actually
+answers.
+### Fixed
 - **The live strip reads the live position from the right place.** Checked against the venue's
   own account on 2026-11-29 with Live running on the Message: `.../live/{id}/current_item_time`,
   the path beta.25 moved to, is a 404, and Planning Center's own link is
