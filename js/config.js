@@ -65,6 +65,7 @@ import {
   validateProfile,
   toPayload as profilesToPayload,
 } from './profile-editor.mjs';
+import { rowsFromChains, chainsFromRows } from './handoff-editor.mjs';
 import {
   connectBlocker,
   connectSummary,
@@ -3729,6 +3730,11 @@ function pcoSectionValues(sectionId) {
       if (mode && TIMER_MODES.includes(mode)) {
         values.live_timer_mode = mode;
       }
+      // ⭐ #122. Only when the editor was drawn, so a pane that never rendered
+      // it cannot save an empty list over the stored chains.
+      if (document.getElementById('pco-handoffs-list')?.dataset.rendered === '1') {
+        values.handoffs = chainsFromRows(readHandoffRows());
+      }
       return values;
     }
 
@@ -3902,9 +3908,80 @@ function fillPcoSection(sectionId) {
   applyPcoGate();
 }
 
+/** One editable handoff row. */
+function handoffRowElement(row, profiles) {
+  const el = document.createElement('div');
+  el.className = 'pco-handoff-row form-row';
+  const field = (cls, label, value, placeholder) => {
+    const wrap = document.createElement('label');
+    wrap.className = 'form-group col';
+    wrap.textContent = label;
+    const input = document.createElement('input');
+    input.type = cls === 'slot' ? 'number' : 'text';
+    if (cls === 'slot') input.min = '1';
+    input.className = `form-control form-control-sm pco-handoff-${cls}`;
+    input.value = value || '';
+    input.placeholder = placeholder;
+    wrap.appendChild(input);
+    return wrap;
+  };
+  el.appendChild(field('slot', 'Slot', row.slot, '7'));
+  const ruleWrap = document.createElement('label');
+  ruleWrap.className = 'form-group col';
+  ruleWrap.textContent = 'Rule set';
+  const select = document.createElement('select');
+  select.className = 'form-select form-select-sm pco-handoff-profile';
+  [{ id: '', name: 'Every rule set' }, ...profiles].forEach((p) => {
+    const opt = document.createElement('option');
+    opt.value = p.id || '';
+    opt.textContent = p.name || p.id || '';
+    select.appendChild(opt);
+  });
+  select.value = row.profile || '';
+  ruleWrap.appendChild(select);
+  el.appendChild(ruleWrap);
+  el.appendChild(field('position', 'Goes to position', row.position, 'One Last Thing'));
+  el.appendChild(field('at_item', 'At item', row.at_item, 'One Last Thing'));
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'admin-btn pco-handoff-remove';
+  remove.textContent = 'Remove';
+  remove.addEventListener('click', () => el.remove());
+  el.appendChild(remove);
+  return el;
+}
+
+function readHandoffRows() {
+  return Array.from(document.querySelectorAll('#pco-handoffs-list .pco-handoff-row')).map((row) => ({
+    slot: row.querySelector('.pco-handoff-slot')?.value || '',
+    profile: row.querySelector('.pco-handoff-profile')?.value || '',
+    position: row.querySelector('.pco-handoff-position')?.value || '',
+    at_item: row.querySelector('.pco-handoff-at_item')?.value || '',
+  }));
+}
+
+function renderHandoffEditor(pcoCfg) {
+  const list = document.getElementById('pco-handoffs-list');
+  if (!list) return;
+  const profiles = (Array.isArray(pcoCfg.profiles) ? pcoCfg.profiles : [])
+    .filter((p) => p && p.id)
+    .map((p) => ({ id: String(p.id), name: String(p.name || p.id) }));
+  list.innerHTML = '';
+  rowsFromChains(pcoCfg.handoffs).forEach((row) => list.appendChild(handoffRowElement(row, profiles)));
+  list.dataset.rendered = '1';
+  const add = document.getElementById('pco-handoff-add');
+  if (add && !add.dataset.wired) {
+    add.dataset.wired = '1';
+    add.addEventListener('click', () => {
+      list.appendChild(handoffRowElement({ slot: '', profile: '', position: '', at_item: '' }, profiles));
+    });
+  }
+}
+
 /** The two Live controls, which had no apply function of their own. */
 function applyPcoLiveToForm(pcoCfg) {
   const cfg = pcoCfg && typeof pcoCfg === 'object' ? pcoCfg : {};
+  renderHandoffEditor(cfg);
   const strip = document.getElementById('pco-live-strip');
   if (strip) strip.checked = !!cfg.live_strip;
   const mode = document.getElementById('pco-live-timer-mode');

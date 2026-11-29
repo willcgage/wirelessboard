@@ -799,6 +799,18 @@
               </div>
             </div>
 
+            <h5 class="pco-step-heading mt-4">Mic handoffs</h5>
+            <p class="admin-prose">&#11088; A mic that changes hands during the service. Each row says:
+              this slot goes to whoever Planning Center scheduled in <em>position</em> when Live reaches
+              the item <em>at item</em>. Several rows for one slot are a chain, in order. Before the
+              switch the card shows &ldquo;next: &hellip;&rdquo;; with Live not running it stays on
+              the slot&rsquo;s own person.
+              <br>&#9888;&#65039; Only changes what the card <em>shows</em>. The sync still writes each
+              slot&rsquo;s own assignment, so a re-sync never undoes a handoff.</p>
+            <div id="pco-handoffs-list" class="pco-handoffs"></div>
+            <div class="admin-actions">
+              <button type="button" id="pco-handoff-add" class="admin-btn">Add a handoff</button>
+            </div>
         </div>
         <div class="admin-actions">
           <button type="button" id="pco-live-save" class="admin-btn admin-btn--primary">Save live options</button>

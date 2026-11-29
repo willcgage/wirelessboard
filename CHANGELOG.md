@@ -2,7 +2,13 @@
 
 ## [Unreleased]
 ### Added
-- _Nothing yet._
+- **Mic handoffs, driven by Planning Center Live (#122).** A slot can carry a chain: "slot 7
+  goes to whoever is scheduled in *One Last Thing* when Live reaches the item *One Last
+  Thing*". Set under Live options → Mic handoffs, for every rule set or just one, so a special
+  service can pass mics around differently from a Sunday. Before the switch the card shows
+  "next: …"; with Live not running it stays on the slot's own person. Display only: the sync
+  still writes each slot's own assignment, so a re-sync never undoes a handoff, and people a
+  chain hands a mic to no longer count as unmatched.
 
 ### Changed
 - _Nothing yet._

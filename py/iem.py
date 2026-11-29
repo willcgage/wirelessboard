@@ -77,7 +77,8 @@ class IEM(ChannelDevice):
             'audio_level_l' : self.audio_level_l, 'audio_level_r' : self.audio_level_r,
             'frequency': self.frequency, 'slot': self.slot, 'raw': self.raw,
             'type': self.rx.type, 'name_raw' : self.chan_name_raw,
-            'device_id': self.device_id()
+            'device_id': self.device_id(),
+            'handoff_next': self.handoff_hint(),
         }
 
     def ch_json_mini(self):

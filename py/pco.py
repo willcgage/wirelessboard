@@ -14,6 +14,7 @@ import pco_mapping
 import pco_auto_sync
 import pco_profiles
 import pco_running_order
+import pco_handoffs
 import sync_diff
 from pco_credentials import CredentialError, ensure_credentials
 
@@ -1849,6 +1850,7 @@ def record_sync(
     updated_at: Optional[str],
     profile_id: Optional[str],
     service_type_id: Optional[Any] = None,
+    handoffs: Optional[List[Dict[str, Any]]] = None,
 ) -> None:
     """Remember what was synced, for change detection to compare against.
 
@@ -1876,8 +1878,12 @@ def record_sync(
         # parent, and the sync already knows which one; without it the strip
         # has to ask again every time the server starts.
         'service_type_id': str(service_type_id) if service_type_id else '',
+        # ⭐ #122: the chains this plan resolved to. The overlay is recomputed
+        # from these and the Live position; nothing about it is ever saved.
+        'handoffs': list(handoffs or []),
         'at': time.time(),
     })
+    _publish_handoffs(pco_handoffs.state(list(handoffs or []), [], None))
 
 
 def last_sync() -> Dict[str, Any]:
@@ -2433,6 +2439,42 @@ def _current_from_item_times(
 _LIVE_FALLBACK_LOGGED: set = set()
 
 
+def _publish_handoffs(states: List[Dict[str, Any]]) -> None:
+    """Put the handoff overlay on the board, pushing only the slots that moved."""
+    changed = pco_handoffs.apply_overlay(states)
+    if not changed:
+        return
+    try:
+        import shure  # noqa: WPS433 -- late: shure imports the device stack
+        for slot in changed:
+            channel = shure.get_network_device_by_slot(slot)
+            if channel is not None and channel not in shure.data_update_list:
+                shure.data_update_list.append(channel)
+    except Exception as exc:  # noqa: BLE001
+        logger.debug('PCO handoffs: could not push slots %s: %s', changed, exc)
+    for entry in states:
+        if entry.get('slot') in changed and entry.get('active'):
+            logger.info('PCO handoff: slot %s now shows %s (%s)', entry['slot'],
+                        entry['active'].get('name'), entry['active'].get('position'))
+
+
+def _live_handoffs(plan_id: str, headers: Dict[str, str], current: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Where each chain has got to, and the overlay updated to match (#122).
+
+    ⚠️ Costs nothing for a board with no chains: the running order is only
+    read when a chain exists, and is cached when it is.
+    """
+    chains = last_sync().get('handoffs') or []
+    if not chains or last_sync().get('plan_id') != str(plan_id):
+        _publish_handoffs([])
+        return []
+    order = running_order(plan_id, headers)
+    item_id = (current or {}).get('id') if (current or {}).get('started_at') else None
+    states = pco_handoffs.state(chains, order, item_id)
+    _publish_handoffs(states)
+    return states
+
+
 def forget_live_ids() -> None:
     _LIVE_IDS.clear()
     _LIVE_PARENTS.clear()
@@ -2544,6 +2586,7 @@ def _live_status_fresh(pco_cfg: Dict[str, Any]) -> Dict[str, Any]:
         'timer_label': pco_live.TIMER_LABELS.get(mode, ''),
         'clock': pco_live.format_clock(timer.get('seconds')),
         'asked_at': asked_at,
+        'handoffs': _live_handoffs(plan_id, headers, current),
     }
 
 
@@ -3240,6 +3283,19 @@ def resolve_sync(
     conflicts = find_conflicts(resolved)
     multi_position = find_multi_position(resolved)
 
+    # ⭐ #122: the chains in force for this rule set, filled with who the plan
+    # schedules in each step's position. Somebody a chain hands a mic to is not
+    # "unmatched" -- they have a mic, it just reaches them mid-service.
+    chains = pco_handoffs.chains_for_profile(
+        pco_cfg.get('handoffs'), (profile or {}).get('id'))
+    handoffs = pco_handoffs.resolve_chains(chains, people)
+    if chains:
+        handed = pco_handoffs.handoff_positions(chains)
+        unmatched = [
+            u for u in unmatched
+            if pco_mapping.normalize_label(u.get('position')) not in handed
+        ]
+
     return {
         "ok": True,
         "plan_id": plan_id,
@@ -3261,6 +3317,7 @@ def resolve_sync(
         # ⚠️ Beside `conflicts` on purpose: a preview has to predict the sync,
         # and these slots are skipped by exactly the same rule (#260).
         "multi_position": multi_position,
+        "handoffs": handoffs,
         "people": people,
     }
 
@@ -3440,13 +3497,14 @@ def finish_sync(resolution: Dict[str, Any], dry_run: bool = False) -> Dict[str, 
     # ever applied.
     if not dry_run:
         record_sync(plan_id, resolution.get('plan_updated_at'), profile.get('id'),
-                    resolution.get('service_type_id'))
+                    resolution.get('service_type_id'), resolution.get('handoffs'))
 
     return {
         "ok": True,
         "dry_run": dry_run,
         "cleared": cleared,
         "clearable": clearable,
+        "handoffs": resolution.get('handoffs') or [],
         # ⭐ The board's side of the same resolution: one row per slot, who is
         # on it, who would be. ⛔ Identical for a preview and for the sync that
         # follows, which is the only way "Apply does what Preview showed" can

@@ -4,6 +4,7 @@ from collections import defaultdict
 import logging
 
 from device_config import BASE_CONST
+import pco_handoffs
 
 logger = logging.getLogger('micboard.slot')
 
@@ -121,7 +122,19 @@ class ChannelDevice:
                 self.slot, self.cfg.get('extended_name') or self.cfg.get('extended_id'),
                 self.chan_name_raw, snapshot)
 
+        # ⭐ #122: a mic handed off mid-service, per the plan and Live. Display
+        # only -- the slot's own assignment is untouched underneath.
+        handoff = pco_handoffs.overlay_for(self.slot)
+        if handoff.get('name'):
+            chan_name = handoff['name']
+            if handoff.get('position'):
+                chan_id = handoff['position']
+
         return (chan_id, chan_name)
+
+    def handoff_hint(self):
+        """"next: Sam at One Last Thing", or '' (#122)."""
+        return pco_handoffs.overlay_for(self.slot).get('hint') or ''
 
     def parse_raw_ch(self, data):
         split = data.split()

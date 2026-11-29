@@ -221,7 +221,12 @@ function updateRole(slotSelector, data) {
   }
   const role = ((data && data.id) || '').trim();
   const device = ((data && data.device_id) || '').trim();
-  el.textContent = (role && role !== device) ? role : '';
+  const shown = (role && role !== device) ? role : '';
+  // ⭐ #122: who this mic goes to next, while a handoff is coming. Computed on
+  // the server from the plan and Live; nothing here decides it.
+  const hint = ((data && data.handoff_next) || '').trim();
+  el.textContent = [shown, hint].filter(Boolean).join(' · ');
+  el.classList.toggle('card-role--handoff', !!hint);
 }
 
 function updateStatus(slotSelector, data) {
