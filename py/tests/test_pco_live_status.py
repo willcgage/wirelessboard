@@ -487,10 +487,11 @@ class TestOneAnswerSharedByEveryBoard:
 
 
 class TestTheDocumentedLivePath:
-    """⛔⛔ The strip never showed a live position at the venue, even with
-    somebody driving Live. It asked for `plans/{plan}/live/current_item_time`;
-    Planning Center documents `.../plans/{plan}/live/{live_id}/current_item_time`.
-    Without the Live id every request 404'd, and a 404 read as "not running"."""
+    """⛔⛔ Verified on the venue's account, 2026-11-29, Live running on the
+    Message: `.../live/{live_id}/current_item_time` is a 404, and the Live
+    record's own `links.current_item_time` is `.../live/current_item_time`, no
+    id. beta.25 had moved the strip onto the 404 path from a reading of the
+    docs. The strip now follows the link Planning Center hands back."""
 
     def _api(self, monkeypatch, asked, live=None):
         live = live if live is not None else {'data': {'type': 'Live', 'id': 'L9'}}
@@ -499,9 +500,9 @@ class TestTheDocumentedLivePath:
             asked.append(url)
             if url.endswith('/live'):
                 return live
-            if url.endswith('/live/L9/current_item_time'):
+            if url.endswith('/live/current_item_time'):
                 return item_time()
-            if url.endswith('/live/L9/next_item_time'):
+            if url.endswith('/live/next_item_time'):
                 return item_time(item_id='6', title='Message')
             pco._LAST_HTTP_ERROR = 404
             return None
@@ -519,16 +520,44 @@ class TestTheDocumentedLivePath:
         assert out['next']['title'] == 'Message'
         base = 'https://api.planningcenteronline.com/services/v2/service_types/162905/plans/92179141'
         assert asked[0] == base + '/live'
-        assert asked[1] == base + '/live/L9/current_item_time'
+        assert asked[1] == base + '/live/current_item_time'
 
-    def test_the_old_path_without_a_live_id_is_never_asked(self, live_on, monkeypatch):
+    def test_the_path_with_a_live_id_is_never_asked(self, live_on, monkeypatch):
+        # ⛔ The 404 path beta.25 used.
         pco.record_sync('92179141', 'stamp', None, '162905')
         asked = []
         self._api(monkeypatch, asked)
 
         pco.live_status()
 
-        assert not any(u.endswith('/live/current_item_time') for u in asked), asked
+        assert not any('/live/L9/' in u for u in asked), asked
+
+    def test_it_follows_the_link_planning_center_hands_back(self, live_on, monkeypatch):
+        pco.record_sync('92179141', 'stamp', None, '162905')
+        asked = []
+        self._api(monkeypatch, asked, live={'data': {'type': 'Live', 'id': 'L9', 'links': {
+            'current_item_time': 'https://example.test/x/live/current_item_time'}}})
+
+        pco.live_status()
+
+        assert 'https://example.test/x/live/current_item_time' in asked, asked
+
+    def test_an_item_with_no_included_title_takes_it_from_the_running_order(self, live_on, monkeypatch):
+        # The venue's answer: `include=item` came back with no `included`.
+        pco.record_sync('92179141', 'stamp', None, '162905')
+        bare = item_time(item_id='77')
+        bare['included'] = []
+        monkeypatch.setattr(pco, '_http_get', lambda url, headers, params=None, **k: (
+            {'data': {'type': 'Live', 'id': 'L9'}} if url.endswith('/live') else
+            bare if url.endswith('/current_item_time') else
+            {'data': [{'id': '77', 'attributes': {'title': 'Message', 'length': 1800}}]} if url.endswith('/items') else
+            None))
+        pco.forget_running_order()
+
+        out = pco.live_status()
+
+        assert out['current']['title'] == 'Message', out
+        pco.forget_running_order()
 
     def test_the_live_id_is_looked_up_once_per_plan(self, live_on, monkeypatch):
         pco.record_sync('92179141', 'stamp', None, '162905')
@@ -553,7 +582,7 @@ class TestTheDocumentedLivePath:
 
         lines = [r for r in caplog.records if 'reads its position from' in r.getMessage()]
         assert len(lines) == 1
-        assert '/live/L9' in lines[0].getMessage()
+        assert lines[0].getMessage().endswith('/plans/92179141/live')
 
     def test_without_a_known_service_type_it_looks_once_then_remembers(self, live_on, monkeypatch):
         pco.record_sync('92179141', 'stamp', None)

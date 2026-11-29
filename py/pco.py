@@ -2310,8 +2310,14 @@ def _live_base(plan_id: str, headers: Dict[str, str]) -> Optional[str]:
     global _LAST_HTTP_ERROR
     key = str(plan_id)
     parent = _live_parent(key, headers)
-    live_id = _LIVE_IDS.get(key)
-    if not live_id:
+    # ⛔⛔ Verified against the venue's own account on 2026-11-29, mid-service:
+    # `.../live/{live_id}/current_item_time` is a **404**, and the Live record's
+    # own `links.current_item_time` is `.../plans/{id}/live/current_item_time`
+    # -- no id. beta.25 "fixed" the strip onto the 404 path from a reading of
+    # the docs. So follow the link Planning Center hands back, and fall back to
+    # the id-less path it showed us.
+    base = _LIVE_IDS.get(key)
+    if not base:
         payload = _http_get(f"{parent}/live", headers, expected=(404,))
         data = (payload or {}).get('data')
         if isinstance(data, list):
@@ -2325,14 +2331,31 @@ def _live_base(plan_id: str, headers: Dict[str, str]) -> Optional[str]:
                 _LIVE_PATH_LOGGED.add(key)
                 logger.info('PCO live: no Live record for plan %s at %s/live', key, parent)
             return None
-        _LIVE_IDS[key] = live_id
+        link = str(((data or {}).get('links') or {}).get('current_item_time') or '')
+        suffix = '/current_item_time'
+        base = link[:-len(suffix)] if link.endswith(suffix) else f"{parent}/live"
+        _LIVE_IDS[key] = base
         if key not in _LIVE_PATH_LOGGED:
             _LIVE_PATH_LOGGED.add(key)
-            logger.info('PCO live: plan %s reads its position from %s/live/%s', key, parent, live_id)
-    return f"{parent}/live/{live_id}"
+            logger.info('PCO live: plan %s reads its position from %s', key, base)
+    return base
 
 
 _LIVE_ANSWER_LOGGED: set = set()
+
+
+def _fill_from_running_order(plan_id, headers, described):
+    """Give an item with no title its title (and length) from the plan's items."""
+    if not described or not described.get('id') or described.get('title'):
+        return described
+    for row in running_order(plan_id, headers):
+        if row.get('id') == described['id']:
+            filled = dict(described)
+            filled['title'] = row.get('title') or ''
+            if not filled.get('length'):
+                filled['length'] = pco_live._seconds(row.get('length'))
+            return filled
+    return described
 
 
 def _log_live_answer_once(plan_id: str, raw: Optional[Dict[str, Any]]) -> None:
@@ -2457,12 +2480,15 @@ def _live_status_fresh(pco_cfg: Dict[str, Any]) -> Dict[str, Any]:
 
     current = _item_time(current_raw)
     _log_live_answer_once(plan_id, current_raw)
+    # ⚠️ `include=item` comes back with no `included` on the venue's account,
+    # so the title is filled from the running order (cached, one request).
+    current = _fill_from_running_order(plan_id, headers, current)
     # ⚠️ Only asked for when something is actually running. A plan nobody has
     # started Live on would otherwise pay for two requests a tick, forever.
     nxt = None
     if current and current.get('started_at'):
-        nxt = _item_time(
-            _http_get(f"{base}/next_item_time", headers, params, expected=(404,)))
+        nxt = _fill_from_running_order(plan_id, headers, _item_time(
+            _http_get(f"{base}/next_item_time", headers, params, expected=(404,))))
     elif base is not None and _inside_service_window(plan_id, headers):
         # ⛔⛔ 2026-11-29, mid-service at the venue: the Producer was driving
         # Live on the Message, the board found the plan's Live record, and

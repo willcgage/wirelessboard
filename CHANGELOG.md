@@ -8,11 +8,13 @@
 - _Nothing yet._
 
 ### Fixed
-- **The live strip finds the running item when Planning Center's "current item" is empty.**
-  On 2026-11-29 the Producer was driving Live on the Message and the strip said "Live not
-  running" for the whole service: the plan's Live record was found, but its
-  `current_item_time` came back empty. Inside the plan's service window the strip now reads
-  the item times Live stamps as it advances, and logs Planning Center's own answer once per plan.
+- **The live strip reads the live position from the right place.** Checked against the venue's
+  own account on 2026-11-29 with Live running on the Message: `.../live/{id}/current_item_time`,
+  the path beta.25 moved to, is a 404, and Planning Center's own link is
+  `.../live/current_item_time`. The strip now follows the link the Live record hands back, takes
+  the item's title from the running order when Planning Center does not include it, and falls
+  back to the item times Live stamps inside the service window. Planning Center's answer is
+  logged once per plan.
 - **The watcher no longer stops after the first service of the morning.** A plan was treated
   as finished when *any* of its times had been ended in Live, so a 9:30 service ended in Live
   stopped the watch with an 11:00 still to come. Now only the last time counts.
