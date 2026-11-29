@@ -14,6 +14,7 @@ import pco_mapping
 import pco_auto_sync
 import pco_profiles
 import pco_running_order
+import pco_handoffs
 import sync_diff
 from pco_credentials import CredentialError, ensure_credentials
 
@@ -1849,6 +1850,7 @@ def record_sync(
     updated_at: Optional[str],
     profile_id: Optional[str],
     service_type_id: Optional[Any] = None,
+    handoffs: Optional[List[Dict[str, Any]]] = None,
 ) -> None:
     """Remember what was synced, for change detection to compare against.
 
@@ -1876,8 +1878,12 @@ def record_sync(
         # parent, and the sync already knows which one; without it the strip
         # has to ask again every time the server starts.
         'service_type_id': str(service_type_id) if service_type_id else '',
+        # ⭐ #122: the chains this plan resolved to. The overlay is recomputed
+        # from these and the Live position; nothing about it is ever saved.
+        'handoffs': list(handoffs or []),
         'at': time.time(),
     })
+    _publish_handoffs(pco_handoffs.state(list(handoffs or []), [], None))
 
 
 def last_sync() -> Dict[str, Any]:
@@ -2433,6 +2439,42 @@ def _current_from_item_times(
 _LIVE_FALLBACK_LOGGED: set = set()
 
 
+def _publish_handoffs(states: List[Dict[str, Any]]) -> None:
+    """Put the handoff overlay on the board, pushing only the slots that moved."""
+    changed = pco_handoffs.apply_overlay(states)
+    if not changed:
+        return
+    try:
+        import shure  # noqa: WPS433 -- late: shure imports the device stack
+        for slot in changed:
+            channel = shure.get_network_device_by_slot(slot)
+            if channel is not None and channel not in shure.data_update_list:
+                shure.data_update_list.append(channel)
+    except Exception as exc:  # noqa: BLE001
+        logger.debug('PCO handoffs: could not push slots %s: %s', changed, exc)
+    for entry in states:
+        if entry.get('slot') in changed and entry.get('active'):
+            logger.info('PCO handoff: slot %s now shows %s (%s)', entry['slot'],
+                        entry['active'].get('name'), entry['active'].get('position'))
+
+
+def _live_handoffs(plan_id: str, headers: Dict[str, str], current: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Where each chain has got to, and the overlay updated to match (#122).
+
+    ⚠️ Costs nothing for a board with no chains: the running order is only
+    read when a chain exists, and is cached when it is.
+    """
+    chains = last_sync().get('handoffs') or []
+    if not chains or last_sync().get('plan_id') != str(plan_id):
+        _publish_handoffs([])
+        return []
+    order = running_order(plan_id, headers)
+    item_id = (current or {}).get('id') if (current or {}).get('started_at') else None
+    states = pco_handoffs.state(chains, order, item_id)
+    _publish_handoffs(states)
+    return states
+
+
 def forget_live_ids() -> None:
     _LIVE_IDS.clear()
     _LIVE_PARENTS.clear()
@@ -2544,6 +2586,7 @@ def _live_status_fresh(pco_cfg: Dict[str, Any]) -> Dict[str, Any]:
         'timer_label': pco_live.TIMER_LABELS.get(mode, ''),
         'clock': pco_live.format_clock(timer.get('seconds')),
         'asked_at': asked_at,
+        'handoffs': _live_handoffs(plan_id, headers, current),
     }
 
 
@@ -2666,6 +2709,24 @@ def auto_sync_decision(running: bool = False) -> Dict[str, Any]:
     }
 
 
+def advance_decision(running: bool = False) -> Dict[str, Any]:
+    """Whether to move the board onto the next plan now (2026-11-29).
+
+    ⛔ Only under the same rule as any automatic sync: `auto_sync` for the
+    rules that put the finished plan on the board. A board kept manual stays
+    manual -- the watcher still names the next plan, an operator presses Sync.
+    """
+    target = (plan_watch_status().get('advance') or {})
+    if running or not target.get('plan_id'):
+        return {'go': False}
+    if not auto_sync_mapping().get('auto_sync'):
+        return {'go': False, 'reason': 'automatic sync is off'}
+    key = ('advance', target['plan_id'])
+    if key in _AUTO_SYNC_TRIED:
+        return {'go': False, 'reason': 'already tried'}
+    return {'go': True, 'key': key, 'plan_id': target['plan_id'], 'target': target}
+
+
 def note_auto_sync_attempt(key) -> None:
     """Remember that this version of this plan has been tried.
 
@@ -2692,6 +2753,66 @@ def record_auto_sync(result: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         _PLAN_WATCH['changed'] = False
         _PLAN_WATCH.pop('error', None)
     return plan_watch_status()
+
+
+def followed_service_types(pco_cfg: Dict[str, Any]) -> List[str]:
+    """Every service type this board moves between (#122 follow-up, 2026-11-29).
+
+    ⭐ `services.follow_service_type_ids` when set -- Sunday Morning Worship and
+    Students - Midweek PM share the venue's wall -- else the one service type
+    the board has always used.
+    """
+    services = (pco_cfg or {}).get('services') or {}
+    out: List[str] = []
+    for value in services.get('follow_service_type_ids') or []:
+        text = str(value or '').strip()
+        if text and text not in out:
+            out.append(text)
+    primary = str(services.get('service_type_id') or '').strip()
+    if not out and primary:
+        out.append(primary)
+    return out
+
+
+def upcoming_plans(pco_cfg: Dict[str, Any], headers: Dict[str, str], limit: int = 6) -> List[Dict[str, Any]]:
+    """The soonest plans across every followed service type, soonest first."""
+    found: List[Tuple[datetime.datetime, Dict[str, Any]]] = []
+    for stid in followed_service_types(pco_cfg):
+        data = _http_get(f"{BASE_URL}/service_types/{stid}/plans", headers,
+                         params={"filter": "future", "per_page": 5, "order": "sort_date"})
+        for row in _rows(data):
+            attrs = row.get('attributes') or {}
+            when = _parse_iso(attrs.get('sort_date'))
+            if when and row.get('id'):
+                found.append((when, {
+                    'plan_id': str(row['id']),
+                    'service_type_id': str(stid),
+                    'title': attrs.get('title') or '',
+                    'dates': attrs.get('dates') or '',
+                    'sort_date': attrs.get('sort_date'),
+                }))
+    found.sort(key=lambda pair: pair[0])
+    return [plan for _when, plan in found[:limit]]
+
+
+# Plans an advance has already tried and found nobody scheduled on -- "Christmas
+# Party - No Worship" -- so the next tick moves past them instead of retrying.
+_ADVANCE_SKIPPED: set = set()
+_ADVANCE_CHECKED_AT = 0.0
+
+
+def _plan_advance_target(pco_cfg: Dict[str, Any], headers: Dict[str, str], finished_plan: str) -> Optional[Dict[str, Any]]:
+    """The plan the board should move to now that `finished_plan` is over."""
+    for plan in upcoming_plans(pco_cfg, headers):
+        if plan['plan_id'] == str(finished_plan) or plan['plan_id'] in _ADVANCE_SKIPPED:
+            continue
+        return plan
+    return None
+
+
+def note_advance_skipped(plan_id: Optional[str]) -> None:
+    if plan_id:
+        _ADVANCE_SKIPPED.add(str(plan_id))
 
 
 def run_plan_watch() -> Dict[str, Any]:
@@ -2728,6 +2849,18 @@ def run_plan_watch() -> Dict[str, Any]:
     # back to find out why the board looked wrong.
     remembered = last_sync()
     plan_id = remembered.get('plan_id')
+    if not plan_id:
+        # ⭐ Nothing synced since the server started -- an update or a restart.
+        # Name the soonest plan so the board (and its Live strip) is not left
+        # with no plan at all until somebody presses Sync.
+        global _ADVANCE_CHECKED_AT
+        if time.time() - _ADVANCE_CHECKED_AT > 15 * 60:
+            auth = pco_cfg['auth']
+            headers = {'Authorization': _basic_auth_header(auth['token'], auth['secret'])}
+            target = _plan_advance_target(pco_cfg, headers, '')
+            _ADVANCE_CHECKED_AT = time.time()
+            if target:
+                _PLAN_WATCH['advance'] = target
     if plan_id:
         auth = pco_cfg['auth']
         headers = {'Authorization': _basic_auth_header(auth['token'], auth['secret'])}
@@ -2737,6 +2870,18 @@ def run_plan_watch() -> Dict[str, Any]:
                 logger.info('PCO: no longer watching plan %s -- %s', plan_id, over)
             _PLAN_WATCH['finished'] = over
             _PLAN_WATCH['checked_at'] = time.time()
+            # ⛔⛔ 2026-11-29: the board sat on last Sunday's plan all week and
+            # into the next service, because nothing ever moved it on. Now the
+            # watcher names the next plan across every followed service type,
+            # and the automatic sync (where the rules allow it) moves to it.
+            target = _plan_advance_target(pco_cfg, headers, plan_id)
+            if target:
+                if (_PLAN_WATCH.get('advance') or {}).get('plan_id') != target['plan_id']:
+                    logger.info('PCO: plan %s is over; the next plan is %s (%s %s)',
+                                plan_id, target['plan_id'], target.get('dates'), target.get('title'))
+                _PLAN_WATCH['advance'] = target
+            else:
+                _PLAN_WATCH.pop('advance', None)
             return plan_watch_status()
 
     result = check_active_plan()
@@ -3240,6 +3385,19 @@ def resolve_sync(
     conflicts = find_conflicts(resolved)
     multi_position = find_multi_position(resolved)
 
+    # ⭐ #122: the chains in force for this rule set, filled with who the plan
+    # schedules in each step's position. Somebody a chain hands a mic to is not
+    # "unmatched" -- they have a mic, it just reaches them mid-service.
+    chains = pco_handoffs.chains_for_profile(
+        pco_cfg.get('handoffs'), (profile or {}).get('id'))
+    handoffs = pco_handoffs.resolve_chains(chains, people)
+    if chains:
+        handed = pco_handoffs.handoff_positions(chains)
+        unmatched = [
+            u for u in unmatched
+            if pco_mapping.normalize_label(u.get('position')) not in handed
+        ]
+
     return {
         "ok": True,
         "plan_id": plan_id,
@@ -3261,6 +3419,7 @@ def resolve_sync(
         # ⚠️ Beside `conflicts` on purpose: a preview has to predict the sync,
         # and these slots are skipped by exactly the same rule (#260).
         "multi_position": multi_position,
+        "handoffs": handoffs,
         "people": people,
     }
 
@@ -3440,13 +3599,14 @@ def finish_sync(resolution: Dict[str, Any], dry_run: bool = False) -> Dict[str, 
     # ever applied.
     if not dry_run:
         record_sync(plan_id, resolution.get('plan_updated_at'), profile.get('id'),
-                    resolution.get('service_type_id'))
+                    resolution.get('service_type_id'), resolution.get('handoffs'))
 
     return {
         "ok": True,
         "dry_run": dry_run,
         "cleared": cleared,
         "clearable": clearable,
+        "handoffs": resolution.get('handoffs') or [],
         # ⭐ The board's side of the same resolution: one row per slot, who is
         # on it, who would be. ⛔ Identical for a preview and for the sync that
         # follows, which is the only way "Apply does what Preview showed" can

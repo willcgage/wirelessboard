@@ -1041,6 +1041,12 @@ p.device-name {
     display: none;
   }
 
+  // #122: a handoff is coming -- full strength, so "next: Sam" is not read as
+  // part of the slot's fixed role.
+  p.card-role.card-role--handoff {
+    opacity: 1;
+  }
+
   p.device-name {
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65), 0 0 12px rgba(0, 0, 0, 0.55);
   }
@@ -5074,3 +5080,26 @@ body.statusbar-off .rotation-bar {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
 }
 
+
+
+// #122: the mic handoff rows in Live options.
+.pco-handoffs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.pco-handoff-row {
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.pco-handoff-profile {
+  min-width: 9rem;
+}
+
+.pco-handoff-remove {
+  margin-bottom: 1rem;
+}
