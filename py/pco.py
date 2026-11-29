@@ -2709,6 +2709,24 @@ def auto_sync_decision(running: bool = False) -> Dict[str, Any]:
     }
 
 
+def advance_decision(running: bool = False) -> Dict[str, Any]:
+    """Whether to move the board onto the next plan now (2026-11-29).
+
+    ⛔ Only under the same rule as any automatic sync: `auto_sync` for the
+    rules that put the finished plan on the board. A board kept manual stays
+    manual -- the watcher still names the next plan, an operator presses Sync.
+    """
+    target = (plan_watch_status().get('advance') or {})
+    if running or not target.get('plan_id'):
+        return {'go': False}
+    if not auto_sync_mapping().get('auto_sync'):
+        return {'go': False, 'reason': 'automatic sync is off'}
+    key = ('advance', target['plan_id'])
+    if key in _AUTO_SYNC_TRIED:
+        return {'go': False, 'reason': 'already tried'}
+    return {'go': True, 'key': key, 'plan_id': target['plan_id'], 'target': target}
+
+
 def note_auto_sync_attempt(key) -> None:
     """Remember that this version of this plan has been tried.
 
@@ -2735,6 +2753,66 @@ def record_auto_sync(result: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         _PLAN_WATCH['changed'] = False
         _PLAN_WATCH.pop('error', None)
     return plan_watch_status()
+
+
+def followed_service_types(pco_cfg: Dict[str, Any]) -> List[str]:
+    """Every service type this board moves between (#122 follow-up, 2026-11-29).
+
+    ⭐ `services.follow_service_type_ids` when set -- Sunday Morning Worship and
+    Students - Midweek PM share the venue's wall -- else the one service type
+    the board has always used.
+    """
+    services = (pco_cfg or {}).get('services') or {}
+    out: List[str] = []
+    for value in services.get('follow_service_type_ids') or []:
+        text = str(value or '').strip()
+        if text and text not in out:
+            out.append(text)
+    primary = str(services.get('service_type_id') or '').strip()
+    if not out and primary:
+        out.append(primary)
+    return out
+
+
+def upcoming_plans(pco_cfg: Dict[str, Any], headers: Dict[str, str], limit: int = 6) -> List[Dict[str, Any]]:
+    """The soonest plans across every followed service type, soonest first."""
+    found: List[Tuple[datetime.datetime, Dict[str, Any]]] = []
+    for stid in followed_service_types(pco_cfg):
+        data = _http_get(f"{BASE_URL}/service_types/{stid}/plans", headers,
+                         params={"filter": "future", "per_page": 5, "order": "sort_date"})
+        for row in _rows(data):
+            attrs = row.get('attributes') or {}
+            when = _parse_iso(attrs.get('sort_date'))
+            if when and row.get('id'):
+                found.append((when, {
+                    'plan_id': str(row['id']),
+                    'service_type_id': str(stid),
+                    'title': attrs.get('title') or '',
+                    'dates': attrs.get('dates') or '',
+                    'sort_date': attrs.get('sort_date'),
+                }))
+    found.sort(key=lambda pair: pair[0])
+    return [plan for _when, plan in found[:limit]]
+
+
+# Plans an advance has already tried and found nobody scheduled on -- "Christmas
+# Party - No Worship" -- so the next tick moves past them instead of retrying.
+_ADVANCE_SKIPPED: set = set()
+_ADVANCE_CHECKED_AT = 0.0
+
+
+def _plan_advance_target(pco_cfg: Dict[str, Any], headers: Dict[str, str], finished_plan: str) -> Optional[Dict[str, Any]]:
+    """The plan the board should move to now that `finished_plan` is over."""
+    for plan in upcoming_plans(pco_cfg, headers):
+        if plan['plan_id'] == str(finished_plan) or plan['plan_id'] in _ADVANCE_SKIPPED:
+            continue
+        return plan
+    return None
+
+
+def note_advance_skipped(plan_id: Optional[str]) -> None:
+    if plan_id:
+        _ADVANCE_SKIPPED.add(str(plan_id))
 
 
 def run_plan_watch() -> Dict[str, Any]:
@@ -2771,6 +2849,18 @@ def run_plan_watch() -> Dict[str, Any]:
     # back to find out why the board looked wrong.
     remembered = last_sync()
     plan_id = remembered.get('plan_id')
+    if not plan_id:
+        # ⭐ Nothing synced since the server started -- an update or a restart.
+        # Name the soonest plan so the board (and its Live strip) is not left
+        # with no plan at all until somebody presses Sync.
+        global _ADVANCE_CHECKED_AT
+        if time.time() - _ADVANCE_CHECKED_AT > 15 * 60:
+            auth = pco_cfg['auth']
+            headers = {'Authorization': _basic_auth_header(auth['token'], auth['secret'])}
+            target = _plan_advance_target(pco_cfg, headers, '')
+            _ADVANCE_CHECKED_AT = time.time()
+            if target:
+                _PLAN_WATCH['advance'] = target
     if plan_id:
         auth = pco_cfg['auth']
         headers = {'Authorization': _basic_auth_header(auth['token'], auth['secret'])}
@@ -2780,6 +2870,18 @@ def run_plan_watch() -> Dict[str, Any]:
                 logger.info('PCO: no longer watching plan %s -- %s', plan_id, over)
             _PLAN_WATCH['finished'] = over
             _PLAN_WATCH['checked_at'] = time.time()
+            # ⛔⛔ 2026-11-29: the board sat on last Sunday's plan all week and
+            # into the next service, because nothing ever moved it on. Now the
+            # watcher names the next plan across every followed service type,
+            # and the automatic sync (where the rules allow it) moves to it.
+            target = _plan_advance_target(pco_cfg, headers, plan_id)
+            if target:
+                if (_PLAN_WATCH.get('advance') or {}).get('plan_id') != target['plan_id']:
+                    logger.info('PCO: plan %s is over; the next plan is %s (%s %s)',
+                                plan_id, target['plan_id'], target.get('dates'), target.get('title'))
+                _PLAN_WATCH['advance'] = target
+            else:
+                _PLAN_WATCH.pop('advance', None)
             return plan_watch_status()
 
     result = check_active_plan()

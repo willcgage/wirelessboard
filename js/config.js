@@ -3566,6 +3566,24 @@ function loadPcoTeams() {
     });
 }
 
+/** The service types the board moves between, as chips (2026-11-29). */
+function renderFollowTypes(services, followed) {
+  const host = document.getElementById('pco-follow-types');
+  if (!host) return;
+  const on = new Set((Array.isArray(followed) ? followed : []).map(String));
+  host.innerHTML = services.map((s) => `<button type="button" class="pco-chip"
+      data-service-type="${escapeHtml(String(s.id || ''))}"
+      aria-pressed="${on.has(String(s.id)) ? 'true' : 'false'}">
+      <span class="pco-chip__name">${escapeHtml(s.name || `Service ${s.id}`)}</span>
+    </button>`).join('');
+  host.dataset.rendered = '1';
+  host.querySelectorAll('button.pco-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      btn.setAttribute('aria-pressed', btn.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    });
+  });
+}
+
 function loadPcoServiceTypes() {
   const sel = document.getElementById('pco-service-type-id');
   if (!sel) return;
@@ -3600,6 +3618,7 @@ function loadPcoServiceTypes() {
         sel.appendChild(opt);
       });
       if (saved) sel.value = saved;
+      renderFollowTypes(services, stored.follow_service_type_ids);
       appendPcoLog(`Fetched ${services.length} service type(s).`);
     })
     .catch((err) => {
@@ -3682,6 +3701,14 @@ function pcoSectionValues(sectionId) {
       // it lives under `services` -- so it is carried through untouched.
       if (!services.plan) {
         services.plan = { select: 'next' };
+      }
+      // ⚠️ Only once the chips were drawn; before that the stored list rides
+      // through untouched in the spread above.
+      const follow = document.getElementById('pco-follow-types');
+      if (follow && follow.dataset.rendered === '1') {
+        services.follow_service_type_ids = Array.from(
+          follow.querySelectorAll('button.pco-chip[aria-pressed="true"]'),
+        ).map((b) => b.dataset.serviceType).filter(Boolean);
       }
 
       const teamsRaw = document.getElementById('pco-team-filter')?.value || '';

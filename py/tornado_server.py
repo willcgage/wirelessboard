@@ -185,6 +185,45 @@ def start_local_url_refresh():
 _AUTO_SYNC_RUNNING = False
 
 
+async def _advance_if_due():
+    """Move the board onto the next plan once the last one is over.
+
+    ⛔⛔ 2026-11-29: the venue board was still on last Sunday's plan the next
+    Sunday morning. Same three phases as every sync; a plan with nobody
+    scheduled ("Christmas Party - No Worship") is skipped, never applied --
+    applying it would empty the board.
+    """
+    global _AUTO_SYNC_RUNNING
+
+    decision = await _run_pco(pco.advance_decision, _AUTO_SYNC_RUNNING)
+    if not decision.get('go'):
+        return
+
+    _AUTO_SYNC_RUNNING = True
+    try:
+        pco.note_auto_sync_attempt(decision.get('key'))
+        started = pco.begin_sync()
+        if not started.get('ok'):
+            logger.warning('PCO: moving to the next plan aborted: %s', started.get('error'))
+            return
+        # ⚠️ No profile override: the next plan may be a different kind of
+        # service, and its rule set is chosen from its own service type.
+        resolution = await _run_pco(
+            pco.resolve_sync, started['config'], decision.get('plan_id'), None)
+        if not resolution.get('ok') or not resolution.get('people'):
+            pco.note_advance_skipped(decision.get('plan_id'))
+            logger.info('PCO: skipped plan %s when moving on -- %s', decision.get('plan_id'),
+                        resolution.get('error') or 'nobody is scheduled on it')
+            return
+        result = pco.finish_sync(resolution)
+        target = decision.get('target') or {}
+        logger.info('PCO: moved the board to plan %s (%s %s): %s', decision.get('plan_id'),
+                    target.get('dates'), target.get('title'),
+                    pco.pco_auto_sync.describe_outcome(result))
+    finally:
+        _AUTO_SYNC_RUNNING = False
+
+
 async def _auto_sync_if_due():
     """Sync the active plan without an operator, when asked to (#140).
 
@@ -203,6 +242,7 @@ async def _auto_sync_if_due():
 
     decision = await _run_pco(pco.auto_sync_decision, _AUTO_SYNC_RUNNING)
     if not decision.get('go'):
+        await _advance_if_due()
         return
     if not decision.get('plan_id'):
         # ⛔ Never "whatever next is". The watcher only ever reports on a plan

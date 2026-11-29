@@ -11,7 +11,14 @@
   chain hands a mic to no longer count as unmatched.
 
 ### Changed
-- _Nothing yet._
+- **The board moves on to the next plan by itself once a service is over.** On 2026-11-29 the
+  venue board was still showing the previous Sunday's plan the next Sunday morning, Live strip
+  and all, because nothing ever advanced it. When the watched service has ended, the watcher
+  now names the soonest upcoming plan across the service types the board follows (new:
+  Matching → *Services this board moves between*, so a Wednesday youth night comes before next
+  Sunday), and where automatic sync is on it syncs that plan. A plan with nobody scheduled is
+  skipped rather than applied, so a "No Worship" week cannot empty the board. After a restart
+  the board picks up the soonest plan the same way instead of having no plan at all.
 
 ### Fixed
 - _Nothing yet._
