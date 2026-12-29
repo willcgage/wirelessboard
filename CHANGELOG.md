@@ -5,6 +5,16 @@
 - _Nothing yet._
 
 ### Changed
+- _Nothing yet._
+
+### Fixed
+- _Nothing yet._
+
+## [2.0.0-beta.28] - 2026-12-28
+
+Names on the wall are back to full size, Rack is readable, and the settings pages are quieter. It
+includes everything in beta.27, so there is no need to install that one first.
+### Changed
 - Settings use the board's own typeface, plain labels instead of spaced capitals, shorter help text
   without emoji, and one style of wording for buttons.
 
