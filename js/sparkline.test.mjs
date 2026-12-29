@@ -213,3 +213,10 @@ test('⛔ the drawer is in normal flow, not positioned against the card', () => 
     );
   }
 });
+
+test('a signal row keeps its position class when it is named for its series', () => {
+  // Dropping it left the grid unable to place the row, and a receiver whose
+  // type changed could not find its rows again, so its readings froze.
+  const source = readFileSync(fileURLToPath(new URL('./signal-view.js', import.meta.url)), 'utf8');
+  assert.match(source, /row\.className = `spark-row \$\{position\} spark-\$\{entry\.key\}`/);
+});

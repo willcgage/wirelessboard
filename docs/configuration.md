@@ -151,11 +151,11 @@ Photos may be `.jpg`, `.jpeg`, `.png` or `.webp`; video may be `.mp4` or `.mov`<
 
 ### Choosing the background folder
 
-Open **Settings → Background Library** inside the Wirelessboard UI to review or change the active folder. Enter a path to use a custom directory and click **Save Folder**, or press **Use Default** to revert to the per-user configuration directory (see below). Wirelessboard creates the folder automatically if it does not yet exist.
+Open **Settings → Background Library** inside the Wirelessboard UI to review or change the active folder. Enter a path to use a custom directory and click **Save folder**, or press **Use default** to revert to the per-user configuration directory (see below). Wirelessboard creates the folder automatically if it does not yet exist.
 
 - **Command-line overrides**: launching the service with `-b /path/to/backgrounds` (or `--background-directory`) still works. When this flag is supplied it takes precedence and the in-app controls are disabled to prevent conflicts.
 - **Per-install defaults**: without an override, Wirelessboard stores media in the configuration directory’s `backgrounds/` subfolder (macOS: `~/Library/Application Support/wirelessboard/backgrounds`; Linux: `~/.local/share/wirelessboard/backgrounds`; Windows: `%LOCALAPPDATA%\wirelessboard\backgrounds`). The settings panel shows this location when no custom folder is configured.
-- **Persisted configuration**: choosing a custom folder from the UI writes the resolved path to `config.json` under `"background-folder"`. Removing that key—or using **Use Default**—returns to the default location.
+- **Persisted configuration**: choosing a custom folder from the UI writes the resolved path to `config.json` under `"background-folder"`. Removing that key—or using **Use default**—returns to the default location.
 
 TV mode keeps each slot at a fixed width so artwork never stretches or shrinks when the number of on-screen channels changes. Backgrounds are rendered at their native resolution, centred at the top of the slot without scaling; if the asset is larger than the slot it will crop, and if it is smaller it will leave the status colour visible around it. The default width is `420px`, controlled by the CSS custom property `--tvmode-slot-width` inside `css/style.scss`, and can be adjusted to suit house templates before rebuilding the frontend.
 

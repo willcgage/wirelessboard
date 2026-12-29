@@ -68,7 +68,7 @@ export const CONSEQUENCES = {
     label: 'Take people off slots this plan does not fill',
     consequence: 'Removes a name somebody put on by hand — the spare handheld for a visiting '
       + 'speaker Planning Center was never told about. Off unless you want the board to match the '
-      + 'plan exactly. ⭐ The slot keeps its device id, so it still matches next week.',
+      + 'plan exactly. The slot keeps its device id, so it still matches next week.',
     severity: 'takes-away',
   },
   position_number_fallback: {
@@ -76,7 +76,7 @@ export const CONSEQUENCES = {
     control: 'pco-number-fallback',
     label: 'Match on the number in a position',
     consequence: '“Vocal 1” fills mic 1 and IEM 1 even when the names do not otherwise match. '
-      + 'Only consulted when a position does not name a slot on its own. ⚠️ Single-team plans only: '
+      + 'Only consulted when a position does not name a slot on its own. Single-team plans only: '
       + 'it keys on the trailing number, so “Vocal 1”, “Guitar 1” and “Host 1” would all claim the '
       + 'same slot.',
     severity: 'adds',

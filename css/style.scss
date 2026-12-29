@@ -7,6 +7,7 @@ html,body {
      never set a colour would quietly invert -- including, before this, five
      rows of the Planning Center preview that sit on a light wash. */
   color: var(--color-white);
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
   height: 100%;
   margin: 0px;
   padding: 0px;
@@ -77,8 +78,7 @@ html,body {
 
 p.device-name {
   font-family: 'IBM Plex Sans';
-  font-weight: 300;
-  font-style: italic;
+  font-weight: 400;
   font-size: clamp(0.7rem, 1.1vw + 0.45rem, 1rem);
   color: var(--color-white);
   opacity: 0.9;
@@ -693,6 +693,16 @@ p.device-name {
       justify-self: center;
       text-align: center;
     }
+
+    // The trend is a fixed width, so at twelve across there is no room beside
+    // it and the battery was drawn over the line. It gets its own row instead.
+    .chartzone {
+      grid-template-areas:
+        "first first"
+        "second second"
+        "battery battery"
+        "figures figures";
+    }
   }
 
   // ⛔ There is no narrower tier, and there is nothing below this that drops.
@@ -1011,7 +1021,6 @@ p.device-name {
     transform: scale(var(--photo-scale, 1));
   }
 
-  .mic_name .name,
   /* ⭐ The slot's role, under the device heading (#267): what this slot is
      FOR -- "Welcome", "Vocal 1" -- as distinct from which handheld is in it.
 
@@ -1047,6 +1056,7 @@ p.device-name {
     opacity: 1;
   }
 
+  .mic_name .name,
   p.device-name {
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65), 0 0 12px rgba(0, 0, 0, 0.55);
   }
@@ -1855,7 +1865,6 @@ p.device-name {
   background-color: var(--color-black);
   color: var(--color-white);
   border-color: var(--color-gray);
-  font-style: italic;
 }
 
 /* Labels and helper text on the dark configuration surfaces.
@@ -2262,7 +2271,6 @@ a:link, a:visited, a:hover, a:active {
   flex: 1;
   min-width: 0;
   font-weight: 600;
-  font-style: italic;
   opacity: 0.75;
 }
 
@@ -2281,7 +2289,6 @@ a:link, a:visited, a:hover, a:active {
 
 .groups-summary .group-members.is-empty {
   opacity: 0.6;
-  font-style: italic;
 }
 
 /* ⚠️ A group pointing at a slot that no longer exists. Deleting a slot does not
@@ -2346,7 +2353,6 @@ a:link, a:visited, a:hover, a:active {
 .groups-summary .group-pick-also {
   opacity: 0.6;
   font-size: 0.78rem;
-  font-style: italic;
 }
 
 /* The view panel (#111).
@@ -2466,8 +2472,6 @@ a:link, a:visited, a:hover, a:active {
 .view-panel-head h2 {
   margin: 0;
   font-size: 1rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .view-panel-close {
@@ -2487,10 +2491,8 @@ a:link, a:visited, a:hover, a:active {
 
 .vp-group-title {
   margin: 0 0 4px;
-  font-size: 0.65rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.6;
+  font-size: 0.75rem;
+  opacity: 0.7;
 }
 
 /* ⛔ A grid, not a row of flex items. The options are the widest thing here --
@@ -3424,6 +3426,12 @@ body.live-strip-bottom .rotation-bar {
   border-top: 1px solid rgba(215, 215, 215, 0.14);
 }
 
+// Where the block below is not in the pane's own column, nothing else keeps
+// the heading off it.
+.admin-section--moved .row .admin-section__head--sub {
+  margin-bottom: 8px;
+}
+
 .admin-section__title {
   margin: 0;
   font-size: 1rem;
@@ -3566,11 +3574,9 @@ body.live-strip-bottom .rotation-bar {
 
 .admin-section--moved .form-label {
   display: block;
-  margin-bottom: 2px;
-  font-size: 0.7rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: rgba(215, 215, 215, 0.6);
+  margin-bottom: 4px;
+  font-size: 0.75rem;
+  color: rgba(215, 215, 215, 0.7);
 }
 
 .admin-section--moved .form-control,
@@ -3581,6 +3587,31 @@ body.live-strip-bottom .rotation-bar {
   border-radius: 6px;
   color: var(--color-white);
   font-size: 0.82rem;
+}
+
+.admin-section--moved .form-control::placeholder {
+  color: rgba(215, 215, 215, 0.5);
+}
+
+.admin-section--moved code {
+  color: var(--color-white);
+}
+
+// Bootstrap's alerts and bordered boxes are light-theme; this page is dark.
+.admin-section--moved .alert {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(215, 215, 215, 0.18);
+  border-radius: 8px;
+  color: var(--color-white);
+}
+
+.admin-section--moved .config-panel {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(215, 215, 215, 0.14) !important;
+}
+
+#discovery-settings-form > .col-12:not(.col-md-6) {
+  flex-basis: 100%;
 }
 
 .admin-section--moved .form-control:focus,
@@ -3643,11 +3674,9 @@ body.live-strip-bottom .rotation-bar {
   }
 
   thead th {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: rgba(215, 215, 215, 0.55);
+    color: rgba(215, 215, 215, 0.65);
     border-bottom: 1px solid rgba(215, 215, 215, 0.16);
   }
 
@@ -3693,8 +3722,7 @@ body.live-strip-bottom .rotation-bar {
 }
 
 .slots-cell.is-idle {
-  color: rgba(215, 215, 215, 0.45);
-  font-style: italic;
+  color: rgba(215, 215, 215, 0.6);
 }
 
 .slots-cell--clear {
@@ -3779,7 +3807,8 @@ body.live-strip-bottom .rotation-bar {
   height: 18px;
   margin: 2px 0 0;
   flex: none;
-  background: rgba(255, 255, 255, 0.06);
+  // Not the shorthand: it clears the image Bootstrap draws the tick with.
+  background-color: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(215, 215, 215, 0.4);
 }
 
@@ -3796,8 +3825,7 @@ body.live-strip-bottom .rotation-bar {
 
 // The consequence note and any remaining help text line up under the label
 // rather than under the box.
-.admin-section--moved .form-check > .form-text,
-.admin-section--moved .form-check > .pco-consequence {
+.admin-section--moved .form-check > :not(.form-check-input) {
   grid-column: 2;
 }
 
@@ -3963,8 +3991,6 @@ body.live-strip-bottom .rotation-bar {
   color: #8FD69C;
   font-size: 0.64rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 
   &.is-legacy {
     background: rgba(215, 215, 215, 0.12);
@@ -3979,7 +4005,6 @@ body.live-strip-bottom .rotation-bar {
   font-size: 0.74rem;
   line-height: 1.45;
   color: rgba(215, 215, 215, 0.6);
-  font-style: italic;
 }
 
 // ⛔ The consequence of a switch, not its field name. The amber rule marks the
@@ -4134,9 +4159,7 @@ body.live-strip-bottom .rotation-bar {
   top: 0;
   background: #1E1E1E;
   border-bottom: 1px solid rgba(215, 215, 215, 0.18);
-  font-size: 0.68rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
   color: rgba(215, 215, 215, 0.65);
   font-weight: 600;
   text-align: left;
@@ -4147,6 +4170,10 @@ body.live-strip-bottom .rotation-bar {
   border-top: 1px solid rgba(215, 215, 215, 0.09);
   padding: 7px 9px;
   vertical-align: top;
+}
+
+.admin-section--moved .slots-table td {
+  vertical-align: middle;
 }
 
 // ⚠️ A multi-select is the one control here that cannot be a `vp-seg`: the
@@ -4293,11 +4320,10 @@ body.live-strip-bottom .rotation-bar {
 // administrator sees the whole installation from one screen.
 
 .admin-group__title {
-  margin: 0 0 6px;
-  font-size: 0.64rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.6;
+  margin: 0 0 2px;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  opacity: 0.7;
 }
 
 // ⛔ From the design: a flat row with a left edge that fills in when chosen,
@@ -4694,18 +4720,37 @@ body.statusbar-off .rotation-bar {
 // The device id, which is a column header on the wall and the first thing
 // read on a strip. ⛔ It is the equipment, never the person.
 .deskmode .chan-label {
-  flex: 0 0 92px;
+  flex: 0 0 116px;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
   padding-left: 12px;
   margin: 0;
 }
 
+// Under the device id, not beside it: side by side the two overlapped.
+.deskmode .chan-label .card-role,
+.pocketmode .chan-label .card-role {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: rgba(215, 215, 215, 0.7);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .deskmode .chan-label .device-name {
   margin: 0;
+  padding: 0;
+  text-align: left;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.78rem;
   color: var(--color-white);
+}
+
+.pocketmode .chan-label .card-role {
+  text-align: right;
 }
 
 // ⭐ The status wash becomes a RAIL. On the wall the colour is the card, read
@@ -4723,8 +4768,14 @@ body.statusbar-off .rotation-bar {
   align-items: center;
   gap: 12px;
   background: none !important;
-  border-left: 4px solid currentColor;
+  border-left: 4px solid var(--status, currentColor);
   padding-left: 10px;
+}
+
+// This state publishes no colour of its own on the wall, where it is a stripe.
+.deskmode .mic_name.PREV_REPLACE,
+.pocketmode .mic_name.PREV_REPLACE {
+  --status: var(--color-yellow);
 }
 
 // ⛔ No photographs.
@@ -4737,6 +4788,7 @@ body.statusbar-off .rotation-bar {
   position: static;
   flex: 0 0 auto;
   align-self: center;
+  font-size: 0.86rem;
 }
 
 .deskmode .card-band {
@@ -4772,6 +4824,12 @@ body.statusbar-off .rotation-bar {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.78rem;
 }
+
+// Reserved whether or not the receiver reports them, so AF and RF start at the
+// same place on every strip.
+.deskmode .chartzone .card-runtime { min-width: 68px; }
+.deskmode .chartzone .offset { min-width: 38px; text-align: right; }
+.deskmode .chartzone .quality { min-width: 34px; }
 
 // AF, RF and the figures, inline rather than in a drawer under a photograph.
 .deskmode .info-drawer {
@@ -4809,6 +4867,8 @@ body.statusbar-off .rotation-bar {
 // it inherited the wall card's full-width bar and became 714px of colour per
 // channel, drowning the numbers the strip exists to show.
 .deskmode .diversity {
+  // The wall pins this to the card's bottom edge; here it sits in the row.
+  position: static;
   flex: 0 0 auto;
   width: 34px;
   height: 9px;
@@ -4899,7 +4959,6 @@ body.statusbar-off .rotation-bar {
   background: rgba(255, 255, 255, 0.035);
   border-radius: 7px;
   border-style: none;
-  border-left: 4px solid currentColor;
   overflow: hidden;
 }
 
@@ -4922,6 +4981,7 @@ body.statusbar-off .rotation-bar {
 
 .pocketmode .chan-label .device-name {
   margin: 0;
+  text-align: right;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.68rem;
   color: rgba(215, 215, 215, 0.6);
@@ -4935,9 +4995,12 @@ body.statusbar-off .rotation-bar {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
+  align-self: stretch;
   gap: 2px;
   background: none !important;
-  padding: 0;
+  // The status class is on this element, so the rail has to be too.
+  border-left: 4px solid var(--status, currentColor);
+  padding: 0 0 0 10px;
 }
 
 .pocketmode .status-chip {
@@ -5022,9 +5085,7 @@ body.statusbar-off .rotation-bar {
   gap: 8px;
   margin: 10px 2px 4px;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.7rem;
   color: rgba(215, 215, 215, 0.45);
 }
 
@@ -5038,9 +5099,7 @@ body.statusbar-off .rotation-bar {
 .pocket-footer {
   margin: 12px 2px 0;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.66rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.7rem;
   color: rgba(215, 215, 215, 0.45);
   text-align: center;
 }

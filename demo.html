@@ -148,9 +148,7 @@
       <section class="admin-section admin-section--moved" id="admin-section-receivers" hidden>
         <div class="admin-section__head">
           <h3 class="admin-section__title">Receivers</h3>
-          <p class="admin-section__lead">How the board finds receivers, what it found,
-            and which channel feeds which slot. ⭐ Discovery is here because it is not a
-            setting of its own &mdash; it is how this list gets filled.</p>
+          <p class="admin-section__lead">How the board finds receivers, what it found, and which channel feeds which slot.</p>
         </div>
 
           <div class="row gy-4">
@@ -161,7 +159,7 @@
               <div id="discovery-settings-panel" class="config-panel p-3 border rounded mb-3">
                 <form id="discovery-settings-form" class="row g-3">
                   <div class="col-12">
-                    <div class="form-check form-switch">
+                    <div class="form-check">
                       <input class="form-check-input" type="checkbox" id="discovery-auto">
                       <label class="form-check-label" for="discovery-auto">Automatic subnets</label>
                     </div>
@@ -184,13 +182,13 @@
                 <div id="dcid-warning" class="alert alert-warning small mt-3 d-none" role="alert"></div>
                 <div id="discovery-status" class="small text-muted mt-2"></div>
               </div>
-              <div class="admin-section__head admin-section__head--sub"><h4 class="admin-section__subtitle">Discovered Devices</h4></div>
+              <div class="admin-section__head admin-section__head--sub"><h4 class="admin-section__subtitle">Discovered devices</h4></div>
 
               <div id="discovered_list"></div>
               <div class="config-footer">
                 <div class="row">
                   <div class="col d-grid gap-2">
-                    <button id="add-discovered" class="admin-btn admin-btn--danger">Add All Discovered Devices</button>
+                    <button id="add-discovered" class="admin-btn admin-btn--danger">Add all discovered devices</button>
                   </div>
                 </div>
               </div>
@@ -203,7 +201,7 @@
             
 
             <div class="col-12 col-xl-6" id="cfg-slot-col">
-              <div class="admin-section__head admin-section__head--sub"><h4 class="admin-section__subtitle">Slot Configuration</h4></div>
+              <div class="admin-section__head admin-section__head--sub"><h4 class="admin-section__subtitle">Slot configuration</h4></div>
               <div id="editor_holder"></div>
               <div class="config-footer">
                 <div class="row">
@@ -212,18 +210,18 @@
 
                 <div class="row">
                   <div class="col d-grid gap-2">
-                    <button type="button" class="admin-btn admin-btn--danger" id="clear-id">Clear Roles</button>
+                    <button type="button" class="admin-btn admin-btn--danger" id="clear-id">Clear roles</button>
                   </div>
                   <div class="col d-grid gap-2">
-                    <button type="button" class="admin-btn admin-btn--danger" id="clear-name">Clear People</button>
+                    <button type="button" class="admin-btn admin-btn--danger" id="clear-name">Clear people</button>
                   </div>
                 </div>
                 <div class="row mt-2">
                   <div class="col d-grid gap-2">
-                    <button type="button" class="admin-btn" id="clear-device-names">Clear Device Names</button>
+                    <button type="button" class="admin-btn" id="clear-device-names">Clear device names</button>
                   </div>
                   <div class="col d-grid gap-2">
-                    <button type="button" class="admin-btn" id="read-device-names">Read Device Names</button>
+                    <button type="button" class="admin-btn" id="read-device-names">Read device names</button>
                   </div>
                 </div>
                 <div class="row mt-2">
@@ -274,13 +272,13 @@
 
                 <div class="row mt-2">
                   <div class="col d-grid gap-2">
-                    <button type="button" class="admin-btn admin-btn--primary" id="add-config-row">Add Row</button>
+                    <button type="button" class="admin-btn admin-btn--primary" id="add-config-row">Add row</button>
                   </div>
                   <div class="col d-grid gap-2">
-                    <button type="button" class="admin-btn" id="clear-config">Clear All</button>
+                    <button type="button" class="admin-btn" id="clear-config">Clear all</button>
                   </div>
                   <div class="col d-grid gap-2">
-                    <button type="button" class="admin-btn admin-btn--primary" id="save">Save Config</button>
+                    <button type="button" class="admin-btn admin-btn--primary" id="save">Save receivers</button>
                   </div>
                 </div>
                 <div id="config-save-status" class="small text-muted mt-2" role="status" aria-live="polite"></div>
@@ -292,9 +290,7 @@
       <section class="admin-section admin-section--moved" id="admin-section-groups" hidden>
         <div class="admin-section__head">
           <h3 class="admin-section__title">Groups</h3>
-          <p class="admin-section__lead">Named sets of channels, and the order the board
-            cycles them in. ⚠️ The group this screen is showing is one of these &mdash;
-            editing it is a row in this list, not a door of its own.</p>
+          <p class="admin-section__lead">Named sets of channels, and the order the board cycles them in.</p>
         </div>
 
               <div id="groups-summary" class="groups-summary"></div>
@@ -327,11 +323,9 @@
 
         <p class="admin-prose">
           Measure the width of <strong>one position</strong>, left to right &mdash; what a column
-          points at. &#9940; <strong>Not one bay</strong>: an SBC200 has two bays, front and back,
+          points at. <strong>Not one bay</strong>: an SBC200 has two bays, front and back,
           and they line up with a single slot &mdash; the microphone in front, that performer&rsquo;s
-          IEM behind it. The venue&rsquo;s Shure SBC200 is <strong>3.9in</strong>.
-          &#9888;&#65039; Since the one-row arrangement became a guarantee, this width decides how
-          many columns a board shows.
+          IEM behind it. A Shure SBC200 is <strong>3.9in</strong> wide. This width decides how many columns a board shows.
         </p>
 
         <div id="dock-list" class="admin-rows"></div>
@@ -354,15 +348,9 @@
         </div>
 
         <p class="admin-prose">
-          Planning Center writes <strong>both</strong> of these when it is connected &mdash; a plan
-          says &ldquo;Bob Roberts &mdash; Vocal 1&rdquo;. Typing them by hand is
-          <strong>not a fallback</strong>: it is what a board without Planning Center uses
-          permanently, and what any board uses for somebody a plan does not name.
-          &#9888;&#65039; A sync <strong>overwrites</strong> a row it names, and leaves one it does
-          not name exactly as you typed it.
-          &#9888;&#65039; The <strong>&times;</strong> on a row is the deliberate way to take
-          somebody off a slot &mdash; an empty box clears a name, so a stray delete should not be
-          the way it happens.
+          Type a role and a person here, or let Planning Center fill them in. A sync
+          <strong>overwrites</strong> any row its plan names and leaves the others as you typed
+          them. To take somebody off a slot, press the <strong>&times;</strong> on that row.
         </p>
 
         <div class="table-responsive">
@@ -403,12 +391,12 @@
       <section class="admin-section admin-section--moved" id="admin-section-pco-connection" hidden>
         <div class="admin-section__head">
           <h3 class="admin-section__title">Connection</h3>
-          <p class="admin-section__lead">Done once, ever. The token and secret are kept in this computer&rsquo;s keyring, never in the configuration file.</p>
+          <p class="admin-section__lead">Done once. The token and secret are kept in this computer&rsquo;s keyring, never in the configuration file.</p>
         </div>
         <div class="pco-gate" id="pco-connection-gate" hidden></div>
-        <p class="admin-prose">&#9940; <strong>Connecting does not switch Planning Center on.</strong> That stays an administrator&rsquo;s choice &mdash; a successful connection makes the switch available, it never sets it.</p>
+        <p class="admin-prose"><strong>Connecting does not switch Planning Center on.</strong> Once connected, turn it on with the switch below.</p>
         <div class="pco-section-body" id="pco-connection-body">
-            <h5 class="pco-step-heading">1 &middot; Connect</h5>
+            <h5 class="pco-step-heading">Access token</h5>
             <div class="form-row">
               <div class="form-group col-md-2 col-6 d-flex align-items-center">
                 <div class="form-check">
@@ -437,8 +425,7 @@
             <div class="form-text">
               Checks the token and secret against Planning Center, then stores them in this
               computer&rsquo;s system keyring &mdash; never in <code>config.json</code>, which is why
-              a token entered on another machine does not carry across. Connecting does not change
-              Enable PCO &mdash; that stays as you set it, and a save is what changes it.
+              a token entered on another machine does not carry across.
             </div>
 
         </div>
@@ -453,18 +440,18 @@
           <p class="admin-section__lead">Which service type, whose names to read, and how a position on a plan becomes a slot on this board.</p>
         </div>
         <div class="pco-gate" id="pco-matching-gate" hidden></div>
-        <p class="admin-prose">&#9888;&#65039; <strong>Automatic sync lives here</strong>, with the other rules a sync follows, because it is one of them: it is read through the same mapping a rule set inherits, so one kind of service can sync itself while another stays manual.</p>
+        <p class="admin-prose"><strong>Automatic sync is set here</strong>, with the other rules a sync follows. A rule set can change it, so one kind of service can sync itself while another stays manual.</p>
         <div class="pco-section-body" id="pco-matching-body">
               <h5 class="pco-step-heading mt-3">Service type</h5>
               <div class="row g-2 align-items-end">
                 <div class="col-md-6 col-12">
-                  <label for="pco-service-type-id" class="form-label">Service Type</label>
+                  <label for="pco-service-type-id" class="form-label">Service type</label>
                   <select class="form-select" id="pco-service-type-id">
                     <option value="">All service types</option>
                   </select>
                   <div class="form-text">
                     Narrows the plan list above. Left on &ldquo;All&rdquo;, every service
-                    type&rsquo;s plans are mixed together. ⚠️ Saved with the rest of Setup.
+                    type&rsquo;s plans are mixed together.
                             <!-- ⛔⛔ Here, not under Calendar & automation, because `auto_sync` is a
                  MAPPING key: it is read through `effective_mapping`, which is what
                  lets one rule set sync itself while another stays manual. The
@@ -493,10 +480,10 @@
                   <span class="pco-chip-note">Loading service types&hellip;</span>
                 </div>
                 <div class="form-text">
-                  &#11088; When a service is over, the board moves to the soonest upcoming plan across
+                  When a service is over, the board moves to the soonest upcoming plan across
                   these &mdash; a Wednesday youth night before next Sunday, say. Plans with nobody
                   scheduled are skipped. With none chosen, it follows the service type above.
-                  &#9888;&#65039; It moves on its own only when automatic sync is on.
+                  It moves on its own only when automatic sync is on.
                 </div>
               </div>
             </div>
@@ -520,14 +507,14 @@
             <h5 class="pco-step-heading mt-4">Notes (optional)</h5>
             <div class="form-row mt-2">
               <div class="form-group col-md-8 col-12">
-                <label for="pco-note-category" class="form-label">Note Category</label>
+                <label for="pco-note-category" class="form-label">Note category</label>
                 <div class="d-flex flex-column flex-md-row align-items-md-end gap-2 pco-note-row">
                   <input type="text" class="form-control flex-grow-1" id="pco-note-category" name="pco-note-category" placeholder="Note Category (default: Mic / IEM Assignments)" autocomplete="off">
                   <select id="pco-note-source" class="form-select form-select-sm mt-2 mt-md-0" aria-label="Note source">
                     <option value="person">People notes</option>
                     <option value="plan">Plan notes</option>
                   </select>
-                  <button type="button" id="pco-note-preview" class="btn btn-outline-secondary btn-sm mt-2 mt-md-0">Fetch Notes</button>
+                  <button type="button" id="pco-note-preview" class="btn btn-outline-secondary btn-sm mt-2 mt-md-0">Fetch notes</button>
                 </div>
                 <div class="form-text">
                   Only consulted when a position does not name a slot on its own.
@@ -604,13 +591,12 @@
                   does not fill&rdquo; is also on, <strong>taking people off slots while nobody is
                   watching</strong>. A slot two people both claim is never guessed at: it is left
                   exactly as it is and flagged for a person. Needs the checkbox above.
-                  <br>⭐ A rule set can turn this on or off for its own kind of plan &mdash; Youth
+                  <br>A rule set can turn this on or off for its own kind of plan &mdash; Youth
                   automatic, the main service by hand.
                 </div>
               </div><div class="admin-section__head admin-section__head--sub">
             <h4 class="admin-section__subtitle">What this would do to the next plan</h4>
-            <p class="admin-section__lead">&#11088; The rules above, resolved against a real plan.
-              Setting a rule is guesswork until you can see the result.</p>
+            <p class="admin-section__lead">The rules above, tried against a real plan. Nothing is applied.</p>
           </div><div class="pco-example">
             <div id="pco-example-body" class="pco-example__body"></div>
             <div class="admin-actions">
@@ -632,8 +618,8 @@
                Center connection every other control in the section was inert
                and disabled, and **Sync Now was still clickable**. -->
           <div class="admin-actions">
-            <button type="button" id="pco-matching-preview" class="admin-btn">Preview Sync</button>
-            <button type="button" id="pco-matching-sync" class="admin-btn">Sync Now</button>
+            <button type="button" id="pco-matching-preview" class="admin-btn">Preview sync</button>
+            <button type="button" id="pco-matching-sync" class="admin-btn">Sync now</button>
           </div>
         </div>
         <div class="admin-actions">
@@ -647,7 +633,7 @@
           <p class="admin-section__lead">Different kinds of plan, with their own rules. A rule set changes only what it names &mdash; everything else is inherited.</p>
         </div>
         <div class="pco-gate" id="pco-rulesets-gate" hidden></div>
-        <p class="admin-prose">&#9940; A template cannot be bound to: Planning Center <em>copies</em> a template into a plan rather than linking it, so nothing the board can read says which template a plan came from. That is why a rule set can also be picked by hand for one sync.</p>
+        <p class="admin-prose">A rule set cannot follow a Planning Center template, because a plan does not record which template it came from. Pick the rule set by hand for that sync instead.</p>
         <div class="pco-section-body" id="pco-rulesets-body">
             <h5 class="pco-step-heading mt-4">Rule sets for different kinds of plan</h5>
             <div class="form-text mb-2">
@@ -682,8 +668,7 @@
                which already existed and writes nothing. -->
           <div class="admin-section__head admin-section__head--sub">
             <h4 class="admin-section__subtitle">What a rule set would do</h4>
-            <p class="admin-section__lead">&#11088; Each rule set, resolved against the next
-              plan with its own rules. Nothing is applied.</p>
+            <p class="admin-section__lead">Each rule set, tried against the next plan. Nothing is applied.</p>
           </div>
           <!-- ⚠️ A button, not on open. One request per rule set, and the
                server resolves a plan on a single worker -- opening a pane
@@ -704,7 +689,7 @@
           <p class="admin-section__lead">Whether this board watches the plan it last synced, and how often it looks.</p>
         </div>
         <div class="pco-gate" id="pco-calendar-gate" hidden></div>
-        <p class="admin-prose">&#9888;&#65039; Watching <em>reports</em>; it never syncs on its own. Whether a change also triggers a sync is a rule each rule set carries, set under Matching.</p>
+        <p class="admin-prose">Watching only tells you about a change. To have the board sync it as well, turn on automatic sync under Matching.</p>
         <div class="pco-section-body" id="pco-calendar-body">
             <h5 class="pco-step-heading mt-4">Watch the plan on the board</h5>
             <div class="form-check mt-2">
@@ -756,8 +741,7 @@
                on a board with no Planning Center connection. -->
           <div class="admin-section__head admin-section__head--sub">
             <h4 class="admin-section__subtitle">What happens on its own</h4>
-            <p class="admin-section__lead">&#11088; The state of the watcher itself, not the
-              settings above. Reading this costs Planning Center nothing.</p>
+            <p class="admin-section__lead">What the watcher is doing now.</p>
           </div>
           <div id="pco-watch-status" class="pco-watch"></div>
           <div class="admin-actions">
@@ -775,7 +759,7 @@
           <p class="admin-section__lead">The service-position strip: whether this board follows Planning Center Live, and which of its three timers to read.</p>
         </div>
         <div class="pco-gate" id="pco-live-gate" hidden></div>
-        <p class="admin-prose">&#9888;&#65039; <em>Where</em> the strip sits is a per-screen view preference, not an account setting, so it is not here.</p>
+        <p class="admin-prose">Each screen chooses where the strip sits, or hides it, in its own View panel.</p>
         <div class="pco-section-body" id="pco-live-body">
             <h5 class="pco-step-heading mt-4">Service position on the board</h5>
             <div class="form-check mt-2">
@@ -785,10 +769,7 @@
               </label>
               <div class="form-text">
                 Shows where the service has got to &mdash; the current item, its timer, and what is
-                next. &#9888;&#65039; A <em>server</em> setting, not a per-screen one: it spends one
-                Planning Center account&rsquo;s allowance on behalf of every board, so it is off
-                until somebody turns it on. Each screen then chooses <em>where</em> to put it, or
-                to hide it, in its own view settings.
+                next. This applies to every board.
                 <br>Live is often not running, and the strip says so plainly rather than showing a
                 stale position as though it were current.
               </div>
@@ -808,19 +789,18 @@
                   so a late service shows as late. <strong>End service on time</strong> counts to
                   the end of the service. Past zero the timer turns over and counts up, exactly as
                   Live does.
-                  <br>&#9888;&#65039; The middle one reads the plan&rsquo;s running order, which is
+                  <br>The middle one reads the plan&rsquo;s running order, which is
                   one extra request per plan; the other two cost nothing beyond the position itself.
                 </div>
               </div>
             </div>
 
             <h5 class="pco-step-heading mt-4">Mic handoffs</h5>
-            <p class="admin-prose">&#11088; A mic that changes hands during the service. Each row says:
-              this slot goes to whoever Planning Center scheduled in <em>position</em> when Live reaches
-              the item <em>at item</em>. Several rows for one slot are a chain, in order. Before the
+            <p class="admin-prose">A mic that changes hands during the service. Each row says:
+              this slot goes to whoever Planning Center scheduled in that position when Live reaches that item. Several rows for one slot are a chain, in order. Before the
               switch the card shows &ldquo;next: &hellip;&rdquo;; with Live not running it stays on
               the slot&rsquo;s own person.
-              <br>&#9888;&#65039; Only changes what the card <em>shows</em>. The sync still writes each
+              <br>This only changes what the card shows. The sync still writes each
               slot&rsquo;s own assignment, so a re-sync never undoes a handoff.</p>
             <div id="pco-handoffs-list" class="pco-handoffs"></div>
             <div class="admin-actions">
@@ -861,13 +841,13 @@
                   <select class="form-select" id="pco-plan-select">
                     <option value="">Select a plan...</option>
                   </select>
-                  <button type="button" id="pco-refresh-plans" class="admin-btn">Refresh Plans</button>
+                  <button type="button" id="pco-refresh-plans" class="admin-btn">Refresh plans</button>
                 </div>
               </div>
             </div>
             <div class="admin-actions">
-              <button type="button" id="pco-preview-sync" class="admin-btn admin-btn--primary">Preview Sync</button>
-              <button type="button" id="pco-sync" class="admin-btn">Sync Now</button>
+              <button type="button" id="pco-preview-sync" class="admin-btn admin-btn--primary">Preview sync</button>
+              <button type="button" id="pco-sync" class="admin-btn">Sync now</button>
             </div>
             <!-- ⭐ The diff lands here, beside the button that produces it. It used to
                  render at the bottom of the page under a heading called "PCO API Log",
@@ -891,7 +871,7 @@
             team. Available once a plan is chosen.</p>
         </div>
         <div class="admin-actions">
-          <button type="button" id="pco-load-people" class="admin-btn" disabled>Load People</button>
+          <button type="button" id="pco-load-people" class="admin-btn" disabled>Load people</button>
         </div>
           <div id="pco-people-summary" class="mb-2"></div>
           <div class="table-responsive" id="pco-people-table" style="display:none;">
@@ -910,7 +890,7 @@
           <div class="table-responsive" id="pco-assign-table" style="display:none;">
             <table class="table table-sm table-striped">
               <thead>
-                <tr><th>Slot</th><th>Device</th><th>Device Name</th><th>Role</th><th>Person</th><th>Select Person</th></tr>
+                <tr><th>Slot</th><th>Device</th><th>Device name</th><th>Role</th><th>Person</th><th>Select Person</th></tr>
               </thead>
               <tbody></tbody>
             </table>
@@ -928,12 +908,12 @@
             </div>
           </div>
           <div class="admin-actions">
-            <button type="button" id="pco-autofill-assignments" class="admin-btn">Auto-Fill From Notes</button>
-            <button type="button" id="pco-apply-assignments" class="admin-btn admin-btn--primary">Apply Assignments</button>
+            <button type="button" id="pco-autofill-assignments" class="admin-btn">Auto-fill from notes</button>
+            <button type="button" id="pco-apply-assignments" class="admin-btn admin-btn--primary">Apply assignments</button>
             <!-- Renamed in #135. It was "Clear Selections", which sat a few
                  pixels from a button that clears the board itself -- two very
                  different things reading almost the same. -->
-            <button type="button" id="pco-clear-assignment-selects" class="admin-btn">Reset Dropdowns</button>
+            <button type="button" id="pco-clear-assignment-selects" class="admin-btn">Reset dropdowns</button>
           </div>
           <!-- Taking people off slots, which until #135 meant a trip to the Slot
                Configuration page to empty one field and save everything. -->
@@ -963,9 +943,7 @@
       <section class="admin-section admin-section--moved" id="admin-section-logs" hidden>
         <div class="admin-section__head">
           <h3 class="admin-section__title">Logs</h3>
-          <p class="admin-section__lead">What the server has been doing, and how much
-            of it to keep. ⚠️ The viewer follows the file while this section is open
-            and stops when it is not.</p>
+          <p class="admin-section__lead">What the server has been doing, and how much of it to keep.</p>
         </div>
 
           <div class="row">
@@ -975,13 +953,13 @@
                   <div class="col-md-3 col-12">
                     <label for="log-level" class="form-label text-muted">Level</label>
                     <select id="log-level" class="form-select">
-                      <option value="">All Levels</option>
+                      <option value="">All levels</option>
                     </select>
                   </div>
                   <div class="col-md-4 col-12">
                     <label for="log-sources" class="form-label text-muted">Sources</label>
                     <select id="log-sources" class="form-select" multiple size="4"></select>
-                    <small class="form-text text-muted">Hold ⌘/Ctrl to select multiple.</small>
+                    <small class="form-text text-muted">Hold ⌘ or Ctrl to select more than one.</small>
                   </div>
                   <div class="col-md-3 col-12">
                     <label for="log-search" class="form-label text-muted">Search</label>
@@ -993,11 +971,11 @@
                 </form>
                 <div class="d-flex flex-wrap gap-2 mt-3 log-toolbar">
                   <button type="button" id="logs-refresh" class="admin-btn">Refresh</button>
-                  <button type="button" id="logs-load-older" class="admin-btn">Load Older</button>
-                  <button type="button" id="logs-toggle-follow" class="admin-btn">Start Live Tail</button>
+                  <button type="button" id="logs-load-older" class="admin-btn">Load older</button>
+                  <button type="button" id="logs-toggle-follow" class="admin-btn">Start live tail</button>
                   <div class="ms-auto d-flex flex-wrap gap-2">
                     <button type="button" id="logs-download" class="admin-btn">Download JSON</button>
-                    <button type="button" id="logs-purge" class="admin-btn admin-btn--danger">Purge Logs</button>
+                    <button type="button" id="logs-purge" class="admin-btn admin-btn--danger">Purge logs</button>
                   </div>
                 </div>
                 <div id="logs-status" class="small text-muted mt-2"></div>
@@ -1026,19 +1004,19 @@
               <div class="p-3 border rounded log-settings">
                 <form id="log-settings-form" class="row g-3">
                   <div class="col-md-3 col-12">
-                    <label for="log-setting-level" class="form-label text-muted">File Level</label>
+                    <label for="log-setting-level" class="form-label text-muted">File level</label>
                     <select id="log-setting-level" class="form-select"></select>
                   </div>
                   <div class="col-md-3 col-12">
-                    <label for="log-setting-console-level" class="form-label text-muted">Console Level</label>
+                    <label for="log-setting-console-level" class="form-label text-muted">Console level</label>
                     <select id="log-setting-console-level" class="form-select"></select>
                   </div>
                   <div class="col-md-3 col-12">
-                    <label for="log-setting-max-bytes" class="form-label text-muted">Max File Size (bytes)</label>
+                    <label for="log-setting-max-bytes" class="form-label text-muted">Max file size (bytes)</label>
                     <input type="number" id="log-setting-max-bytes" class="form-control" min="1024" step="1024" placeholder="10485760">
                   </div>
                   <div class="col-md-3 col-12">
-                    <label for="log-setting-backups" class="form-label text-muted">Backup Files</label>
+                    <label for="log-setting-backups" class="form-label text-muted">Backup files</label>
                     <input type="number" id="log-setting-backups" class="form-control" min="0" max="50" step="1" placeholder="5">
                   </div>
                   <div class="col-12">
@@ -1056,7 +1034,7 @@
                     <small class="form-text text-muted">Leave set to “(inherit)” to use the global level.</small>
                   </div>
                   <div class="col-12 d-flex gap-2">
-                    <button type="submit" id="log-settings-save" class="admin-btn admin-btn--primary">Save Logging Settings</button>
+                    <button type="submit" id="log-settings-save" class="admin-btn admin-btn--primary">Save logging settings</button>
                     <button type="button" id="log-settings-reset" class="admin-btn">Reset</button>
                   </div>
                 </form>
@@ -1074,7 +1052,7 @@
 <div id="background-library-settings">
                       <div class="col-12 col-lg-6">
               <section class="library-section">
-                <h4 class="admin-section__subtitle">Local Folder</h4>
+                <h4 class="admin-section__subtitle">Local folder</h4>
                 <form id="background-directory-form" class="row g-3 align-items-end">
                   <div class="col-md-8 col-12">
                     <label for="background-directory" class="form-label text-muted">Folder</label>
@@ -1084,7 +1062,7 @@
                     </div>
                     <small id="background-directory-help" class="form-text text-muted"></small>
                     <div class="mt-3">
-                      <label for="background-default-mode" class="form-label text-muted">TV Mode Default Background</label>
+                      <label for="background-default-mode" class="form-label text-muted">TV mode default background</label>
                       <select id="background-default-mode" class="form-select">
                         <option value="NONE">Do not auto-enable</option>
                         <option value="IMG">Images (.jpg, .jpeg, .png, .webp)</option>
@@ -1095,8 +1073,8 @@
                   </div>
                   <div class="col-md-4 col-12">
                     <div class="d-grid gap-2">
-                      <button type="submit" id="background-directory-save" class="admin-btn admin-btn--primary">Save Folder</button>
-                      <button type="button" id="background-directory-reset" class="admin-btn">Use Default</button>
+                      <button type="submit" id="background-directory-save" class="admin-btn admin-btn--primary">Save folder</button>
+                      <button type="button" id="background-directory-reset" class="admin-btn">Use default</button>
                     </div>
                   </div>
                 </form>
@@ -1107,7 +1085,7 @@
             </div>
             <div class="col-12">
               <section class="library-section" id="background-filename-guide">
-                <h5 class="h6 text-muted text-uppercase">Background Filenames</h5>
+                <h5 class="h6 text-muted">Background filenames</h5>
                 <p class="small text-muted" id="background-filename-description">
                   Wirelessboard looks for media named after the person assigned to each slot — the name shown on the board. Photos may be <code>.jpg</code>, <code>.jpeg</code>, <code>.png</code> or <code>.webp</code>, and videos <code>.mp4</code> or <code>.mov</code>. Capitalisation does not matter: <code>Jane Smith.PNG</code> and <code>jane smith.png</code> both work. The table shows the file that is actually on disk where there is one, and what to name it where there is not; if a slot has more than one, the formats are preferred in the order listed above. A slot with nobody assigned falls back to the name its transmitter reports.
                 </p>
@@ -1135,7 +1113,7 @@
                  tall card is the one thing no drawing rule can rescue. -->
             <div class="col-12">
               <section class="library-section" id="background-photo-guide">
-                <h5 class="h6 text-muted text-uppercase">Taking the photographs</h5>
+                <h5 class="h6 text-muted">Taking the photographs</h5>
                 <p class="small text-muted">
                   A channel card is always <strong>taller than it is wide</strong> &mdash; often much taller. A portrait photograph fills it exactly; a wide one cannot, and the board fills the space around it with a blurred copy of the picture rather than cutting the face off. That always works, but a portrait source needs no filling at all, so it is worth getting right once.
                 </p>
@@ -1181,13 +1159,13 @@
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="folder-picker-title">Choose Background Folder</h5>
+          <h5 class="modal-title" id="folder-picker-title">Choose background folder</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
           <div class="d-flex gap-2 align-items-center mb-2">
             <button type="button" class="btn btn-outline-secondary btn-sm" id="folder-picker-up">&uarr; Up</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="folder-picker-home">This Computer</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="folder-picker-home">This computer</button>
             <code class="small text-truncate flex-grow-1" id="folder-picker-path"></code>
           </div>
           <div id="folder-picker-status" class="small text-muted mb-2"></div>
@@ -1195,7 +1173,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="button" class="btn btn-primary" id="folder-picker-select" disabled>Use This Folder</button>
+          <button type="button" class="btn btn-primary" id="folder-picker-select" disabled>Use this folder</button>
         </div>
       </div>
     </div>
@@ -1244,8 +1222,8 @@
       </div>
 
       <div class="above-mid message-board">
-        <h1>Connection Error!</h1>
-  <p>Could not connect to the wirelessboard server. Please refresh the page.</p>
+        <h1>Cannot reach the server</h1>
+  <p>Wirelessboard is not answering. Refresh the page to try again.</p>
       </div>
   <template id="column-template">
       <div class="col-sm">
@@ -1416,7 +1394,7 @@
         </div>
 
         <div class="col col-md-3 col-12 cfg-row-form">
-          <label class="form-label text-light small">Device Name</label>
+          <label class="form-label text-light small">Device name</label>
           <input type="text" class="form-control cfg-device-name" placeholder="Detected device name" readonly tabindex="-1">
           <label class="form-label text-light small mt-2">Role</label>
           <!-- extended_id: the position this slot answers to, e.g. "Vocal 1".

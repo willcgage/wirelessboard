@@ -125,7 +125,7 @@ Plan in Planning Center:
 After a sync, slots 1 and 9 both read `Fatai V` and slot 2 reads `Brooke L`.
 
 ### Previewing before you commit
-`POST /api/pco/preview` (or the **Preview Sync** button in the PCO view) runs the whole
+`POST /api/pco/preview` (or the **Preview sync** button in the PCO view) runs the whole
 resolution and returns what *would* change without writing to `config.json`. The
 response lists which slots each position matched, which pass matched them, and any
 scheduled people that found no slot at all — the fastest way to confirm your slot
@@ -247,7 +247,7 @@ POST http://<wirelessboard-host>:<port>/api/pco/sync?plan=<PLAN_ID>
 
 ## Troubleshooting
 
-**Everything comes back unmatched.** Run **Preview Sync** and read the `tried` list on
+**Everything comes back unmatched.** Run **Preview sync** and read the `tried` list on
 each unmatched entry — that is the exact label Wirelessboard looked for. Compare it to
 the `extended_id` values in the Config view. If the position is `Vocal 1` and your slots
 are unlabelled, label them `Vocal 1` — both the mic channel and the IEM channel, since
