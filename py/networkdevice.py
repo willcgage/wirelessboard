@@ -30,11 +30,14 @@ class ShureNetworkDevice:
         self._dropped_at = None
         self.writeQueue = queue.Queue()
         self.f = None
+        # The unfinished end of the last read, waiting for the rest of it.
+        self.partial = ''
         self.socket_watchdog = int(time.perf_counter())
         self.raw = defaultdict(dict)
         self.adapter = vendor.adapter_for(type)
 
     def socket_connect(self):
+        self.partial = ''
         try:
             if self.adapter.transport(self.type) == 'TCP':
                 self.f = socket.socket(socket.AF_INET, socket.SOCK_STREAM) #TCP

@@ -29,6 +29,14 @@
   rename never sent.
 - **Only photos and videos are served from the background folder.** Any file in it used to be, and
   the folder can be changed without a login.
+- **A receiver message split across two network reads is put back together** instead of showing
+  half a name, and a receiver that closes its connection is marked as gone at once.
+- **On Windows, losing every receiver no longer stops the board reading them until a restart.**
+- **A sync that overlaps a receiver save writes to the channels now on the board**, not to the
+  ones the save replaced.
+- **Docker installs can discover receivers.** The image was missing the list of Shure models.
+- **A background folder given with `-b` that disappears no longer stops the server**, and the
+  folder is read at most every ten seconds rather than once a second for every open board.
 - **Names are shown as text, never run as HTML**, on the cards, the group list and in Planning
   Center messages.
 

@@ -560,12 +560,9 @@ def default_gif_dir():
 def get_gif_dir():
     background_directory = args.get('background_directory') if isinstance(args, dict) else None
     if background_directory not in (None, ''):
-        expanded = os.path.expanduser(background_directory)
-        if os.path.exists(expanded):
-            return expanded
-        else:
-            logger.warning("invalid config path")
-            sys.exit()
+        # Not checked here: a network folder can vanish mid-service, and the
+        # caller already reports one it cannot read.
+        return os.path.expanduser(background_directory)
 
     background_folder = config_tree.get('background-folder')
     if isinstance(background_folder, str) and background_folder:

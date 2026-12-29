@@ -3486,6 +3486,15 @@ def finish_sync(resolution: Dict[str, Any], dry_run: bool = False) -> Dict[str, 
     category = resolution['category']
     profile = resolution.get('profile') or {}
     resolved = resolution['resolved']
+    # The slots were matched before several seconds of HTTP. A receiver save in
+    # that time replaces every slot, and names written to the old ones are lost.
+    live = {slot.get('slot'): slot for slot in _configured_slots()}
+    for entry in resolved:
+        entry['_matches'] = [
+            {**match, 'slot': live[match['slot'].get('slot')]}
+            for match in entry.get('_matches') or []
+            if match['slot'].get('slot') in live
+        ]
     unmatched = resolution['unmatched']
     conflicts = resolution['conflicts']
     multi_position = resolution.get('multi_position') or []

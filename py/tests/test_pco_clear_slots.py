@@ -227,3 +227,18 @@ class TestFinishSyncReporting:
 
         assert result['ok'] is True
         assert result['cleared'] == 2
+
+
+def test_names_land_on_the_slots_a_save_put_there_during_the_sync(slots):
+    # A receiver save while Planning Center was answering replaced every slot
+    # dict, and took slot 2 away.
+    resolved = resolved_for(1, 2)
+    config.config_tree['slots'] = [dict(slots[0]), dict(slots[2])]
+
+    result = pco.finish_sync({
+        'ok': True, 'plan_id': None, 'options': pco._mapping_options({}), 'category': '', 'resolved': resolved,
+        'unmatched': [], 'conflicts': [], 'people': [],
+    })
+
+    assert result['updates'] == 1
+    assert config.config_tree['slots'][0]['extended_name'] == 'Somebody'

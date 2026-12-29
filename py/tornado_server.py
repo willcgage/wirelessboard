@@ -67,11 +67,11 @@ def file_list(extensions, dir_list=None):
 def background_file_lists():
     """The background folder, split by kind, off a single listing.
 
-    Deliberately one ``os.listdir``. This runs inside /data.json, which every
-    open board requests every five seconds, and a listing is a blocking call on
-    the same thread that serves the whole board -- the fault this project has
-    now hit three times. The folder is usually local and fast, but it can be a
-    network share, and there is no reason to walk it once per format.
+    Deliberately one ``os.listdir``, at most every ten seconds. This runs inside
+    /data.json, which every open board requests every second, and a listing is a
+    blocking call on the same thread that serves the whole board -- the fault
+    this project has now hit three times. The folder is usually local and fast,
+    but it can be a network share.
 
     ⛔⛔ And it survives the folder blinking out (#183). At the venue the folder
     is a Google Drive mount, which disappears for a few seconds now and then --
@@ -84,11 +84,17 @@ def background_file_lists():
     the old one's files. A folder that has never been listed still raises, and
     `_section` reports it exactly as before.
     """
+    global _MEDIA_READ_AT
+
     folder = config.get_gif_dir()
+    last = _LAST_MEDIA.get(folder)
+    if last is not None and time.monotonic() - _MEDIA_READ_AT < _MEDIA_REUSE_SECONDS:
+        return {kind: list(files) for kind, files in last.items()}
+
     try:
         dir_list = os.listdir(folder)
     except OSError as exc:
-        last = _LAST_MEDIA.get(folder)
+        _MEDIA_READ_AT = time.monotonic()
         if last is None:
             raise
         if not _MEDIA_OUTAGE.get(folder):
@@ -106,11 +112,15 @@ def background_file_lists():
         logger.info('The background folder can be read again')
     _LAST_MEDIA.clear()
     _LAST_MEDIA[folder] = {kind: list(files) for kind, files in media.items()}
+    _MEDIA_READ_AT = time.monotonic()
     return media
 
 
 # The last good listing of the background folder, by path (#183).
 _LAST_MEDIA = {}
+# When the folder was last asked, and how long that answer is reused.
+_MEDIA_READ_AT = 0.0
+_MEDIA_REUSE_SECONDS = 10
 # Whether an outage has been said already: a long one is one line, not one a request.
 _MEDIA_OUTAGE = {}
 

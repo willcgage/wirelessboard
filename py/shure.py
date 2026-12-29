@@ -72,6 +72,11 @@ def SocketService():
         readrx = [rx for rx in NetworkDevices if rx.rx_com_status in ['CONNECTING', 'CONNECTED']]
         writerx = [rx for rx in readrx if not rx.writeQueue.empty()]
 
+        # Windows raises on a select over nothing, which ended this thread for good.
+        if not readrx:
+            time.sleep(.2)
+            continue
+
         read_socks, write_socks, error_socks = select.select(readrx, writerx, readrx, .2)
 
         for rx in read_socks:
@@ -82,7 +87,13 @@ def SocketService():
                 rx.socket_disconnect()
                 break
 
-            for line in rx.adapter.frame(rx.type, data):
+            # An empty TCP read is the receiver closing the connection.
+            if not data and rx.adapter.transport(rx.type) == 'TCP':
+                rx.socket_disconnect()
+                break
+
+            lines, rx.partial = rx.adapter.frame(rx.type, rx.partial + data)
+            for line in lines:
                 DeviceMessageQueue.put((rx, line))
 
             rx.socket_watchdog = int(time.perf_counter())
@@ -90,6 +101,8 @@ def SocketService():
 
 
         for rx in write_socks:
+            if rx.f is None:  # disconnected by the reads above
+                continue
             string = rx.writeQueue.get()
             logger.debug('TX write', extra={'context': {'ip': rx.ip, 'payload': string}})
             try:
