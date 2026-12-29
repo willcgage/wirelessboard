@@ -5,10 +5,18 @@
 - _Nothing yet._
 
 ### Changed
-- _Nothing yet._
+- Settings use the board's own typeface, plain labels instead of spaced capitals, shorter help text
+  without emoji, and one style of wording for buttons.
 
 ### Fixed
-- _Nothing yet._
+- **Names on the wall are full size again.** Since beta.13 each name took the role line's style: about
+  half size, dimmed, and inside a dark pill that was hard to read on amber and green.
+- **Rack no longer draws the role over the device name**, its status edge carries the status colour, the
+  antenna meter sits in its row, and the readings line up from strip to strip. Pocket gets the same edge
+  and a quieter role.
+- **The battery no longer covers the signal lines** when twelve cards share one row.
+- **Signal readings keep updating after a slot changes between a microphone and an in-ear.**
+- Settings: ticked boxes show their tick again, and the empty receivers list is no longer a white box.
 
 ## [2.0.0-beta.27] - 2026-12-28
 

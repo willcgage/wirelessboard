@@ -454,3 +454,19 @@ test('⛔ the battery, the device name and the status word are never hidden', ()
     );
   }
 });
+
+/**
+ * The role line's rule once sat inside the name's selector list, so every name
+ * on the wall took the role's size, pill and opacity from beta.13 to beta.27.
+ */
+test('the person\'s name does not take the role line\'s style', () => {
+  const rules = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+    .filter(([, selector]) => /\.card-role\b/.test(selector));
+  assert.ok(rules.length > 0, 'the role line has a rule');
+  rules.forEach(([, selector]) => assert.doesNotMatch(selector, /\.name\b/, selector.trim()));
+});
+
+test('on a narrow card the battery has a row to itself, off the trend lines', () => {
+  const narrow = css.slice(css.indexOf('@container (max-width: 190px)'));
+  assert.match(narrow.slice(0, narrow.indexOf('.status-chip')), /"battery battery"/);
+});

@@ -130,13 +130,15 @@ export function initChart(slotSelector, data) {
 
   series.forEach((entry, index) => {
     state.values[entry.key] = [];
-    const row = slotSelector.querySelector(`.spark-row-${index === 0 ? 'first' : 'second'}`);
+    const position = `spark-row-${index === 0 ? 'first' : 'second'}`;
+    const row = slotSelector.querySelector(`.${position}`);
     if (!row) {
       return;
     }
     // Named for the series it carries, so the stylesheet can colour RF
     // differently from audio without the markup knowing which is which.
-    row.className = `spark-row spark-${entry.key}`;
+    // The position stays: the grid places by it, and the next call finds the row by it.
+    row.className = `spark-row ${position} spark-${entry.key}`;
 
     const label = row.querySelector('.spark-label');
     const line = row.querySelector('polyline');

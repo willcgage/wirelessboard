@@ -44,10 +44,10 @@ export function discoveryHint({ scan, config, deviceCount }) {
       title: 'Nothing to scan',
       body: auto
         ? ['Automatic subnets did not produce a usable network, and no manual '
-           + 'CIDR ranges are set. Add the network your receivers are on below.']
+           + 'CIDR ranges are set. Add the network your receivers are on above.']
         : ['Automatic subnets is off and no manual CIDR ranges are set, so '
            + 'discovery has nowhere to look. Add the network your receivers '
-           + 'are on below.'],
+           + 'are on above.'],
       showManualHint: true,
     };
   }
@@ -62,7 +62,7 @@ export function discoveryHint({ scan, config, deviceCount }) {
   // network nobody swept.
   if (manual.length === 0) {
     body.push('If your receivers are on a different network, add it as a manual '
-      + 'CIDR range below. Active scanning reaches networks where multicast '
+      + 'CIDR range above. Active scanning reaches networks where multicast '
       + 'discovery does not — across a VLAN, or where it is blocked.');
   } else {
     body.push('Check that the ranges above cover the network your receivers are '

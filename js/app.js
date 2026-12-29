@@ -107,8 +107,8 @@ if (typeof window !== 'undefined') {
 
 export function ActivateMessageBoard(h1, p) {
   if (!h1) {
-    h1 = 'Connection Error!';
-    p = 'Could not connect to the wirelessboard server. Please <a href=".">refresh</a> the page.';
+    h1 = 'Cannot reach the server';
+    p = 'Wirelessboard is not answering. <a href=".">Refresh</a> the page to try again.';
   }
 
   const mbEl = document.getElementById('micboard');

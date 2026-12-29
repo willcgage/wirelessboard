@@ -523,7 +523,7 @@ function ensureDiscoveryFormBindings() {
 
   const markDirty = () => {
     discoveryFormState.dirty = true;
-    setDiscoveryStatus('Pending changes — click Save Config to apply.', 'warn');
+    setDiscoveryStatus('Pending changes — press Save receivers to apply.', 'warn');
   };
 
   form.querySelectorAll('input, textarea').forEach((el) => {
@@ -1480,7 +1480,7 @@ function updateLogControls(disable) {
   if (followBtn) {
     followBtn.disabled = loading && !logViewerState.autoRefresh;
     followBtn.classList.toggle('active', logViewerState.autoRefresh);
-    followBtn.textContent = logViewerState.autoRefresh ? 'Stop Live Tail' : 'Start Live Tail';
+    followBtn.textContent = logViewerState.autoRefresh ? 'Stop live tail' : 'Start live tail';
   }
 }
 
@@ -2341,7 +2341,7 @@ function renderFolderPicker() {
   const { listing } = folderPickerState;
 
   if (pathEl) {
-    pathEl.textContent = listing && listing.path ? listing.path : 'This Computer';
+    pathEl.textContent = listing && listing.path ? listing.path : 'This computer';
   }
 
   if (upBtn) {
@@ -2365,7 +2365,7 @@ function renderFolderPicker() {
     const empty = document.createElement('div');
     empty.className = 'list-group-item text-muted small';
     empty.textContent = listing && listing.path
-      ? 'No sub-folders here. Use This Folder to select it.'
+      ? 'No sub-folders here. Press Use this folder to select it.'
       : 'Nothing to show.';
     list.appendChild(empty);
     return;
@@ -2460,7 +2460,7 @@ function ensureFolderPickerBindings() {
       Modal.getOrCreateInstance(modalEl).hide();
       // Choosing is not saving -- Save Folder still has to be pressed, and the
       // status line is where that gets said.
-      setBackgroundDirectoryStatus(`Folder selected. Press Save Folder to apply ${listing.path}.`, 'info');
+      setBackgroundDirectoryStatus(`Folder selected. Press Save folder to apply ${listing.path}.`, 'info');
     });
   }
 }
@@ -4425,7 +4425,7 @@ function ensureNotePreviewUI() {
     btn.type = 'button';
     btn.id = 'pco-note-preview';
     btn.className = 'btn btn-outline-secondary btn-sm ms-2 mt-2 mt-md-0';
-    btn.textContent = 'Fetch Notes';
+    btn.textContent = 'Fetch notes';
     if (input.parentElement) {
       input.parentElement.appendChild(btn);
     } else {
@@ -5329,7 +5329,7 @@ function clearLoadedPlanPeople() {
   if (assignBody) assignBody.innerHTML = '';
   const assignSummary = document.getElementById('pco-assign-summary');
   if (assignSummary) {
-    assignSummary.textContent = 'Press Load People to read this plan from Planning Center.';
+    assignSummary.textContent = 'Press Load people to read this plan from Planning Center.';
   }
 }
 
