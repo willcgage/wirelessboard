@@ -1,8 +1,6 @@
 import time
 import select
 import queue
-import atexit
-import sys
 import logging
 
 from networkdevice import ShureNetworkDevice
@@ -72,6 +70,11 @@ def SocketService():
         readrx = [rx for rx in NetworkDevices if rx.rx_com_status in ['CONNECTING', 'CONNECTED']]
         writerx = [rx for rx in readrx if not rx.writeQueue.empty()]
 
+        # Windows raises on a select over nothing, which ended this thread for good.
+        if not readrx:
+            time.sleep(.2)
+            continue
+
         read_socks, write_socks, error_socks = select.select(readrx, writerx, readrx, .2)
 
         for rx in read_socks:
@@ -82,7 +85,13 @@ def SocketService():
                 rx.socket_disconnect()
                 break
 
-            for line in rx.adapter.frame(rx.type, data):
+            # An empty TCP read is the receiver closing the connection.
+            if not data and rx.adapter.transport(rx.type) == 'TCP':
+                rx.socket_disconnect()
+                break
+
+            lines, rx.partial = rx.adapter.frame(rx.type, rx.partial + data)
+            for line in lines:
                 DeviceMessageQueue.put((rx, line))
 
             rx.socket_watchdog = int(time.perf_counter())
@@ -90,6 +99,8 @@ def SocketService():
 
 
         for rx in write_socks:
+            if rx.f is None:  # disconnected by the reads above
+                continue
             string = rx.writeQueue.get()
             logger.debug('TX write', extra={'context': {'ip': rx.ip, 'payload': string}})
             try:
@@ -100,17 +111,3 @@ def SocketService():
 
         for rx in error_socks:
             rx.set_rx_com_status('DISCONNECTED')
-
-
-
-# @atexit.register
-def on_exit():
-    connected = [rx for rx in NetworkDevices if rx.rx_com_status == 'CONNECTED']
-    for rx in connected:
-        rx.disable_metering()
-    time.sleep(50)
-    sys.exit(0)
-
-# atexit.register(on_exit)
-# signal.signal(signal.SIGTERM, on_exit)
-# signal.signal(signal.SIGINT, on_exit)

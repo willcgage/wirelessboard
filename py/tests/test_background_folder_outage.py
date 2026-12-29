@@ -23,6 +23,7 @@ def folder(tmp_path, monkeypatch):
     monkeypatch.setattr(tornado_server.config, 'get_gif_dir', lambda: str(path))
     monkeypatch.setattr(tornado_server, '_LAST_MEDIA', {})
     monkeypatch.setattr(tornado_server, '_MEDIA_OUTAGE', {})
+    monkeypatch.setattr(tornado_server, '_MEDIA_REUSE_SECONDS', 0)
     return path
 
 
@@ -51,6 +52,19 @@ def test_a_long_outage_is_one_warning_and_its_end_is_said(folder, caplog):
     assert sum('could not be read' in m for m in messages) == 1
     assert any('can be read again' in m for m in messages)
     assert after['image'] == ['Sam Reed.png']
+
+
+def test_the_folder_is_not_read_again_for_every_request(folder, monkeypatch):
+    monkeypatch.setattr(tornado_server, '_MEDIA_REUSE_SECONDS', 10)
+    first = tornado_server.background_file_lists()
+    monkeypatch.setattr(tornado_server.os, 'listdir', lambda _p: pytest.fail('read again'))
+    assert tornado_server.background_file_lists() == first
+
+
+def test_a_folder_given_at_start_that_vanishes_does_not_stop_the_server(tmp_path, monkeypatch):
+    gone = str(tmp_path / 'gone')
+    monkeypatch.setattr(tornado_server.config, 'args', {'background_directory': gone})
+    assert tornado_server.config.get_gif_dir() == gone
 
 
 def test_a_folder_never_listed_still_fails_loudly(folder):

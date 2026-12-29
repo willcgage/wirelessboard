@@ -84,8 +84,8 @@ export const PCO_SECTIONS = [
   {
     id: 'pco-live',
     label: 'Live options',
-    owns: ['live_strip', 'live_timer_mode'],
-    controls: ['pco-live-strip', 'pco-live-timer-mode'],
+    owns: ['live_strip', 'live_timer_mode', 'handoffs'],
+    controls: ['pco-live-strip', 'pco-live-timer-mode', 'pco-handoffs-list', 'pco-handoff-add'],
     needsConnection: true,
   },
 ];

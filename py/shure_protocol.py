@@ -65,13 +65,15 @@ def device_class(type_) -> str:
 
 
 def frame(type_, data: str):
-    """Split a read off the socket into whole messages.
+    """Split a read off the socket into whole messages and the unfinished rest.
 
     Shure does not length-prefix, so a read can hold several replies or half of
-    one; the closing punctuation is the only boundary there is.
+    one; the closing punctuation is the only boundary there is. The caller puts
+    the rest in front of the next read.
     """
     delimiter = '*' if type_ == _UHFR else '>'
-    return [chunk + delimiter for chunk in data.split(delimiter) if chunk]
+    *chunks, rest = data.split(delimiter)
+    return [chunk + delimiter for chunk in chunks if chunk], rest.lstrip()
 
 
 def send(sock, type_, ip, payload: str) -> None:

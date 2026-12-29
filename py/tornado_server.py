@@ -67,11 +67,11 @@ def file_list(extensions, dir_list=None):
 def background_file_lists():
     """The background folder, split by kind, off a single listing.
 
-    Deliberately one ``os.listdir``. This runs inside /data.json, which every
-    open board requests every five seconds, and a listing is a blocking call on
-    the same thread that serves the whole board -- the fault this project has
-    now hit three times. The folder is usually local and fast, but it can be a
-    network share, and there is no reason to walk it once per format.
+    Deliberately one ``os.listdir``, at most every ten seconds. This runs inside
+    /data.json, which every open board requests every second, and a listing is a
+    blocking call on the same thread that serves the whole board -- the fault
+    this project has now hit three times. The folder is usually local and fast,
+    but it can be a network share.
 
     ⛔⛔ And it survives the folder blinking out (#183). At the venue the folder
     is a Google Drive mount, which disappears for a few seconds now and then --
@@ -84,11 +84,17 @@ def background_file_lists():
     the old one's files. A folder that has never been listed still raises, and
     `_section` reports it exactly as before.
     """
+    global _MEDIA_READ_AT
+
     folder = config.get_gif_dir()
+    last = _LAST_MEDIA.get(folder)
+    if last is not None and time.monotonic() - _MEDIA_READ_AT < _MEDIA_REUSE_SECONDS:
+        return {kind: list(files) for kind, files in last.items()}
+
     try:
         dir_list = os.listdir(folder)
     except OSError as exc:
-        last = _LAST_MEDIA.get(folder)
+        _MEDIA_READ_AT = time.monotonic()
         if last is None:
             raise
         if not _MEDIA_OUTAGE.get(folder):
@@ -106,11 +112,15 @@ def background_file_lists():
         logger.info('The background folder can be read again')
     _LAST_MEDIA.clear()
     _LAST_MEDIA[folder] = {kind: list(files) for kind, files in media.items()}
+    _MEDIA_READ_AT = time.monotonic()
     return media
 
 
 # The last good listing of the background folder, by path (#183).
 _LAST_MEDIA = {}
+# When the folder was last asked, and how long that answer is reused.
+_MEDIA_READ_AT = 0.0
+_MEDIA_REUSE_SECONDS = 10
 # Whether an outage has been said already: a long one is one line, not one a request.
 _MEDIA_OUTAGE = {}
 
@@ -185,6 +195,45 @@ def start_local_url_refresh():
 _AUTO_SYNC_RUNNING = False
 
 
+async def _advance_if_due():
+    """Move the board onto the next plan once the last one is over.
+
+    ⛔⛔ 2026-11-29: the venue board was still on last Sunday's plan the next
+    Sunday morning. Same three phases as every sync. A plan that cannot be read
+    or has nobody scheduled is never applied -- that would empty the board --
+    and never passed over either: the board waits and asks again, because
+    Wednesday's roster is often still empty on Sunday afternoon.
+    """
+    global _AUTO_SYNC_RUNNING
+
+    decision = await _run_pco(pco.advance_decision, _AUTO_SYNC_RUNNING)
+    if not decision.get('go'):
+        return
+
+    _AUTO_SYNC_RUNNING = True
+    try:
+        pco.note_advance_attempt(decision.get('plan_id'))
+        started = pco.begin_sync()
+        if not started.get('ok'):
+            logger.warning('PCO: moving to the next plan aborted: %s', started.get('error'))
+            return
+        # ⚠️ No profile override: the next plan may be a different kind of
+        # service, and its rule set is chosen from its own service type.
+        resolution = await _run_pco(
+            pco.resolve_sync, started['config'], decision.get('plan_id'), None)
+        if not resolution.get('ok') or not resolution.get('people'):
+            logger.info('PCO: not moving to plan %s yet -- %s', decision.get('plan_id'),
+                        resolution.get('error') or 'nobody is scheduled on it')
+            return
+        result = pco.finish_sync(resolution)
+        target = decision.get('target') or {}
+        logger.info('PCO: moved the board to plan %s (%s %s): %s', decision.get('plan_id'),
+                    target.get('dates'), target.get('title'),
+                    pco.pco_auto_sync.describe_outcome(result))
+    finally:
+        _AUTO_SYNC_RUNNING = False
+
+
 async def _auto_sync_if_due():
     """Sync the active plan without an operator, when asked to (#140).
 
@@ -203,6 +252,7 @@ async def _auto_sync_if_due():
 
     decision = await _run_pco(pco.auto_sync_decision, _AUTO_SYNC_RUNNING)
     if not decision.get('go'):
+        await _advance_if_due()
         return
     if not decision.get('plan_id'):
         # ⛔ Never "whatever next is". The watcher only ever reports on a plan
@@ -311,7 +361,8 @@ def _section(name, produce, fallback):
         return produce()
     except Exception:
         logger.exception('/data.json: the %s section could not be built', name)
-        _DATA_JSON_FAILURES.append(name)
+        if name not in _DATA_JSON_FAILURES:
+            _DATA_JSON_FAILURES.append(name)
         return fallback
 
 
@@ -506,23 +557,25 @@ class SocketHandler(websocket.WebSocketHandler):
     @classmethod
     def ws_dump(cls):
         out = {}
-        if shure.chart_update_list:
-            out['chart-update'] = shure.chart_update_list
+        # Emptied before anything is built, so one bad entry costs one update
+        # instead of failing every update after it.
+        charts = shure.chart_update_list[:]
+        del shure.chart_update_list[:len(charts)]
+        channels = shure.data_update_list[:]
+        del shure.data_update_list[:len(channels)]
+        groups = config.group_update_list[:]
+        del config.group_update_list[:len(groups)]
 
-        if shure.data_update_list:
-            out['data-update'] = []
-            for ch in shure.data_update_list:
-                out['data-update'].append(ch.ch_json_mini())
-
-        if config.group_update_list:
-            out['group-update'] = config.group_update_list
+        if charts:
+            out['chart-update'] = charts
+        if channels:
+            out['data-update'] = [ch.ch_json_mini() for ch in channels]
+        if groups:
+            out['group-update'] = groups
 
         if out:
             data = json.dumps(out)
             cls.broadcast(data)
-        del shure.chart_update_list[:]
-        del shure.data_update_list[:]
-        del config.group_update_list[:]
 
 class SlotHandler(web.RequestHandler):
     def get(self):
@@ -1409,6 +1462,10 @@ class BackgroundAssetHandler(NoCacheHandler):
         return super(BackgroundAssetHandler, cls).get_absolute_path(dynamic_root, path)
 
     def validate_absolute_path(self, root, absolute_path):
+        # The folder can be pointed anywhere without a login, so the file type is
+        # what keeps this route from serving keys and documents.
+        if not absolute_path.lower().endswith(IMAGE_EXTENSIONS + VIDEO_EXTENSIONS + ('.gif',)):
+            raise web.HTTPError(404)
         dynamic_root = config.get_gif_dir()
         return super(BackgroundAssetHandler, self).validate_absolute_path(
             dynamic_root, absolute_path)

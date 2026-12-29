@@ -65,6 +65,7 @@ import {
   validateProfile,
   toPayload as profilesToPayload,
 } from './profile-editor.mjs';
+import { rowsFromChains, chainsFromRows } from './handoff-editor.mjs';
 import {
   connectBlocker,
   connectSummary,
@@ -3560,9 +3561,27 @@ function loadPcoTeams() {
       appendPcoLog(`Found ${(resp.teams || []).length} team(s) on the selected plan.`);
     })
     .catch((err) => {
-      host.innerHTML = `<span class="text-danger small">${formatError(err)}</span>`;
+      host.innerHTML = `<span class="text-danger small">${escapeHtml(formatError(err))}</span>`;
       appendPcoLog(`Failed to load teams: ${formatError(err)}`, 'error');
     });
+}
+
+/** The service types the board moves between, as chips (2026-11-29). */
+function renderFollowTypes(services, followed) {
+  const host = document.getElementById('pco-follow-types');
+  if (!host) return;
+  const on = new Set((Array.isArray(followed) ? followed : []).map(String));
+  host.innerHTML = services.map((s) => `<button type="button" class="pco-chip"
+      data-service-type="${escapeHtml(String(s.id || ''))}"
+      aria-pressed="${on.has(String(s.id)) ? 'true' : 'false'}">
+      <span class="pco-chip__name">${escapeHtml(s.name || `Service ${s.id}`)}</span>
+    </button>`).join('');
+  host.dataset.rendered = '1';
+  host.querySelectorAll('button.pco-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      btn.setAttribute('aria-pressed', btn.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    });
+  });
 }
 
 function loadPcoServiceTypes() {
@@ -3599,6 +3618,7 @@ function loadPcoServiceTypes() {
         sel.appendChild(opt);
       });
       if (saved) sel.value = saved;
+      renderFollowTypes(services, stored.follow_service_type_ids);
       appendPcoLog(`Fetched ${services.length} service type(s).`);
     })
     .catch((err) => {
@@ -3682,6 +3702,14 @@ function pcoSectionValues(sectionId) {
       if (!services.plan) {
         services.plan = { select: 'next' };
       }
+      // ⚠️ Only once the chips were drawn; before that the stored list rides
+      // through untouched in the spread above.
+      const follow = document.getElementById('pco-follow-types');
+      if (follow && follow.dataset.rendered === '1') {
+        services.follow_service_type_ids = Array.from(
+          follow.querySelectorAll('button.pco-chip[aria-pressed="true"]'),
+        ).map((b) => b.dataset.serviceType).filter(Boolean);
+      }
 
       const teamsRaw = document.getElementById('pco-team-filter')?.value || '';
       const strategy = trimmed('pco-strategy') || DEFAULT_PCO_STRATEGY;
@@ -3728,6 +3756,11 @@ function pcoSectionValues(sectionId) {
       const mode = document.getElementById('pco-live-timer-mode')?.value;
       if (mode && TIMER_MODES.includes(mode)) {
         values.live_timer_mode = mode;
+      }
+      // ⭐ #122. Only when the editor was drawn, so a pane that never rendered
+      // it cannot save an empty list over the stored chains.
+      if (document.getElementById('pco-handoffs-list')?.dataset.rendered === '1') {
+        values.handoffs = chainsFromRows(readHandoffRows());
       }
       return values;
     }
@@ -3902,9 +3935,82 @@ function fillPcoSection(sectionId) {
   applyPcoGate();
 }
 
+/** One editable handoff row. */
+function handoffRowElement(row, profiles) {
+  const el = document.createElement('div');
+  el.className = 'pco-handoff-row form-row';
+  const field = (cls, label, value, placeholder) => {
+    const wrap = document.createElement('label');
+    wrap.className = 'form-group col';
+    wrap.textContent = label;
+    const input = document.createElement('input');
+    input.type = cls === 'slot' ? 'number' : 'text';
+    if (cls === 'slot') input.min = '1';
+    input.className = `form-control form-control-sm pco-handoff-${cls}`;
+    input.value = value || '';
+    input.placeholder = placeholder;
+    wrap.appendChild(input);
+    return wrap;
+  };
+  el.appendChild(field('slot', 'Slot', row.slot, '7'));
+  const ruleWrap = document.createElement('label');
+  ruleWrap.className = 'form-group col';
+  ruleWrap.textContent = 'Rule set';
+  const select = document.createElement('select');
+  select.className = 'form-select form-select-sm pco-handoff-profile';
+  [{ id: '', name: 'Every rule set' }, ...profiles].forEach((p) => {
+    const opt = document.createElement('option');
+    opt.value = p.id || '';
+    opt.textContent = p.name || p.id || '';
+    select.appendChild(opt);
+  });
+  select.value = row.profile || '';
+  ruleWrap.appendChild(select);
+  el.appendChild(ruleWrap);
+  el.appendChild(field('position', 'Goes to position', row.position, 'One Last Thing'));
+  el.appendChild(field('at_item', 'At item', row.at_item, 'One Last Thing'));
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'admin-btn pco-handoff-remove';
+  remove.textContent = 'Remove';
+  remove.addEventListener('click', () => el.remove());
+  el.appendChild(remove);
+  return el;
+}
+
+function readHandoffRows() {
+  return Array.from(document.querySelectorAll('#pco-handoffs-list .pco-handoff-row')).map((row) => ({
+    slot: row.querySelector('.pco-handoff-slot')?.value || '',
+    profile: row.querySelector('.pco-handoff-profile')?.value || '',
+    position: row.querySelector('.pco-handoff-position')?.value || '',
+    at_item: row.querySelector('.pco-handoff-at_item')?.value || '',
+  }));
+}
+
+function renderHandoffEditor(pcoCfg) {
+  const list = document.getElementById('pco-handoffs-list');
+  if (!list) return;
+  const profiles = (Array.isArray(pcoCfg.profiles) ? pcoCfg.profiles : [])
+    .filter((p) => p && p.id)
+    .map((p) => ({ id: String(p.id), name: String(p.name || p.id) }));
+  list.innerHTML = '';
+  rowsFromChains(pcoCfg.handoffs).forEach((row) => list.appendChild(handoffRowElement(row, profiles)));
+  list.dataset.rendered = '1';
+  const add = document.getElementById('pco-handoff-add');
+  if (add && !add.dataset.wired) {
+    add.dataset.wired = '1';
+    add.addEventListener('click', () => {
+      list.appendChild(handoffRowElement({
+        slot: '', profile: '', position: '', at_item: '',
+      }, profiles));
+    });
+  }
+}
+
 /** The two Live controls, which had no apply function of their own. */
 function applyPcoLiveToForm(pcoCfg) {
   const cfg = pcoCfg && typeof pcoCfg === 'object' ? pcoCfg : {};
+  renderHandoffEditor(cfg);
   const strip = document.getElementById('pco-live-strip');
   if (strip) strip.checked = !!cfg.live_strip;
   const mode = document.getElementById('pco-live-timer-mode');
@@ -4410,14 +4516,14 @@ function handleNotePreview() {
       const respSource = resp.note_source || source;
       const notes = Array.isArray(resp.notes) ? resp.notes : [];
       if (notes.length === 0 && resultEl) {
-        resultEl.innerHTML = `<span class="text-warning">No ${respSource === 'plan' ? 'plan' : 'people'} notes found for "${catName}".</span>`;
+        resultEl.innerHTML = `<span class="text-warning">No ${respSource === 'plan' ? 'plan' : 'people'} notes found for "${escapeHtml(catName)}".</span>`;
       } else {
         renderNotePreviewResults(resultEl, notes, resp.plan_id || planId, `${catName} (${respSource === 'plan' ? 'Plan' : 'People'})`);
       }
       appendPcoLog(`Fetched ${notes.length} ${respSource === 'plan' ? 'plan' : 'people'} note(s) for "${catName}" (plan ${resp.plan_id || planId}).`);
     })
     .catch((err) => {
-      if (resultEl) resultEl.innerHTML = `<span class="text-danger">${formatError(err)}</span>`;
+      if (resultEl) resultEl.innerHTML = `<span class="text-danger">${escapeHtml(formatError(err))}</span>`;
       appendPcoLog(`Failed to fetch notes: ${formatError(err)}`, 'error');
     })
     .finally(() => {
@@ -4718,7 +4824,7 @@ function handlePcoSync(dryRun = false) {
       if (jsonEl) jsonEl.textContent = JSON.stringify(resp, null, 2);
       if (!resp || !resp.ok) {
         const message = (resp && resp.error) || (dryRun ? 'Preview failed' : 'Sync failed');
-        if (summaryEl) summaryEl.innerHTML = `<span class="text-danger">${message}</span>`;
+        if (summaryEl) summaryEl.innerHTML = `<span class="text-danger">${escapeHtml(message)}</span>`;
         appendPcoLog(`PCO ${dryRun ? 'preview' : 'sync'} failed: ${message}`, 'error');
         return;
       }
@@ -4736,7 +4842,7 @@ function handlePcoSync(dryRun = false) {
       if (resp.dry_run) {
         summaryParts.push('<strong>preview only — nothing saved</strong>');
       }
-      summaryParts.push(`Plan ${planId}`);
+      summaryParts.push(`Plan ${escapeHtml(planId)}`);
       if (unmatched.length) summaryParts.push(`${unmatched.length} unmatched`);
       // ⛔ What a sync takes *off* the board, and what it refuses to guess at,
       // used to be appended here (#135). The diff headline now says both, in
@@ -4764,7 +4870,7 @@ function handlePcoSync(dryRun = false) {
       renderSyncUnmatched(unmatched);
     })
     .catch((err) => {
-      if (summaryEl) summaryEl.innerHTML = `<span class="text-danger">${formatError(err)}</span>`;
+      if (summaryEl) summaryEl.innerHTML = `<span class="text-danger">${escapeHtml(formatError(err))}</span>`;
       appendPcoLog(`PCO ${dryRun ? 'preview' : 'sync'} request error: ${formatError(err)}`, 'error');
     });
 }
@@ -5178,7 +5284,7 @@ function refreshPlansList(options = {}) {
         // ⭐ "Next upcoming" is first and is what the select lands on, because
         // it is the right answer almost every week. Picking this Sunday's plan
         // out of a list by hand was the one chore nobody could skip (#120).
-        sel.innerHTML = `<option value="${NEXT_PLAN}">${nextPlanOptionLabel(nextPlanInfo)}</option>`
+        sel.innerHTML = `<option value="${NEXT_PLAN}">${escapeHtml(nextPlanOptionLabel(nextPlanInfo))}</option>`
           + '<option value="">Select a plan…</option>';
         plans.forEach((p) => {
           const opt = document.createElement('option');
@@ -5276,12 +5382,12 @@ function loadPeopleForSelectedService() {
       }
       appendPcoLog(`Loaded ${ppl.length} person records for plan ${resp.plan_id || planId}.`);
       try { buildAssignmentTable(ppl); } catch (e) {
-        if (assignSummary) assignSummary.innerHTML = `<span class="text-danger">Failed to build assignment list: ${e}</span>`;
+        if (assignSummary) assignSummary.innerHTML = `<span class="text-danger">Failed to build assignment list: ${escapeHtml(e)}</span>`;
         appendPcoLog(`Failed to build assignment list: ${formatError(e)}`, 'error');
       }
     })
     .catch((err) => {
-      if (summary) summary.innerHTML = `<span class="text-danger">${err}</span>`;
+      if (summary) summary.innerHTML = `<span class="text-danger">${escapeHtml(err)}</span>`;
       appendPcoLog(`Failed to load people: ${formatError(err)}`, 'error');
     });
 }
@@ -5670,7 +5776,7 @@ function autoFillAssignmentsFromNotes() {
       appendPcoLog(`Auto-fill completed: matched ${matched} slot(s).`);
     })
     .catch((err) => {
-      if (assignSummary) assignSummary.innerHTML = `<span class="text-danger">Auto-fill failed: ${err}</span>`;
+      if (assignSummary) assignSummary.innerHTML = `<span class="text-danger">Auto-fill failed: ${escapeHtml(err)}</span>`;
       appendPcoLog(`Auto-fill failed: ${formatError(err)}`, 'error');
     });
 }

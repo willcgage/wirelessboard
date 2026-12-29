@@ -95,3 +95,30 @@ def test_an_earlier_time_ended_in_live_does_not_finish_the_plan(monkeypatch):
     ]})
     assert pco.plan_end('PX', {}) == ('2026-11-29T17:45:00+00:00', False)
     pco.forget_plan_ends()
+
+
+def test_live_reaching_the_item_hands_the_mic_off(monkeypatch):
+    import pco_handoffs
+    chains = pco_handoffs.resolve_chains(pco_handoffs.clean_chains([
+        {'slot': 7, 'steps': [{'position': 'Closer', 'at_item': 'Response'}]}]),
+        [{'name': 'Sam Lee', 'position': 'Closer'}])
+    pco.record_sync('P1', '', '', service_type_id='162905', handoffs=chains)
+    pco.forget_running_order()
+    asked = []
+    get = fake_get(asked)
+
+    def with_item_three(url, headers, params=None, **kwargs):
+        if url.endswith('/current_item_time'):
+            return {'data': {'id': 'b3', 'attributes': {'live_start_at': '2026-11-29T17:00:00Z'},
+                             'relationships': {'item': {'data': {'type': 'Item', 'id': '3'}}}}}
+        if url.endswith('/next_item_time'):
+            return {'data': None}
+        return get(url, headers, params, **kwargs)
+    monkeypatch.setattr(pco, '_http_get', with_item_three)
+    try:
+        answer = pco.live_status()
+        assert answer['current']['title'] == 'Response', answer
+        assert answer['handoffs'][0]['active']['name'] == 'Sam Lee'
+        assert pco_handoffs.overlay_for(7)['name'] == 'Sam Lee'
+    finally:
+        pco_handoffs.forget_overlay()

@@ -16,7 +16,7 @@ An adapter is a plain module exposing:
     handles(type) -> bool
     transport(type) -> 'TCP' | 'UDP'
     device_class(type) -> 'WirelessMic' | 'IEM'
-    frame(type, data) -> [message]
+    frame(type, data) -> ([message], unfinished rest)
     send(sock, type, ip, payload)
     get_all(type, channels) -> [command]
     query(type, channels) -> [command]

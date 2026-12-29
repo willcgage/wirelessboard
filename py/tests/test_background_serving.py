@@ -92,5 +92,9 @@ class BackgroundsServeFromOutsideTheWorkingDirectory(AsyncHTTPTestCase):
                 f'{path} escaped the backgrounds folder with {response.code}'
             )
 
+    def test_only_background_media_is_served(self):
+        # The folder can be set to anything without a login.
+        assert self.fetch('/bg/secret.txt').code == 404
+
     def test_something_that_is_not_there_is_not_found(self):
         assert self.fetch('/bg/nobody.png').code == 404

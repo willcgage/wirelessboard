@@ -361,7 +361,7 @@ def test_channel_json_keys():
     assert set(mic('ulxd').ch_json()) == {
         'id', 'name', 'channel', 'antenna', 'audio_level', 'rf_level',
         'frequency', 'battery', 'tx_offset', 'quality', 'status', 'slot',
-        'raw', 'type', 'name_raw', 'device_id', 'power_lock', 'runtime',
+        'raw', 'type', 'name_raw', 'device_id', 'power_lock', 'handoff_next', 'runtime',
         'runtime_source',
         # `device_id` joined the contract with #130: the equipment's own
         # identifier, with any person's name stripped off. `name_raw` keeps the

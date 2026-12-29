@@ -192,6 +192,7 @@ class WirelessMic(ChannelDevice):
             'type': self.rx.type, 'name_raw' : self.chan_name_raw,
             'device_id': self.device_id(),
             'power_lock': self.power_lock,
+            'handoff_next': self.handoff_hint(),
             # ⚠️ `runtime_source` says where the number came from. An estimate
             # presented as a measurement is worse than no estimate, so the card
             # shows the two differently.

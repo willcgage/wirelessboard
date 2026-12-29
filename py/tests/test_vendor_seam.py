@@ -49,7 +49,8 @@ class FakeAdapter:
         return 'WirelessMic'
 
     def frame(self, _type, data):
-        return [chunk for chunk in data.split('|') if chunk]
+        *chunks, rest = data.split('|')
+        return [chunk for chunk in chunks if chunk], rest
 
     def send(self, _sock, _type, ip, payload):
         self.sent.append((ip, payload))
@@ -217,19 +218,17 @@ def test_parsing_is_delegated_whole(fake):
 
 
 def test_framing_is_the_adapters_business(fake):
-    assert fake.frame('fakemic', 'one|two|') == ['one', 'two']
+    assert fake.frame('fakemic', 'one|two|') == (['one', 'two'], '')
     # Shure's own framing keeps the delimiter, because its grammar includes it.
-    assert shure_protocol.frame('ulxd', '< REP 1 A >< REP 2 B >') == [
-        '< REP 1 A >', '< REP 2 B >',
-    ]
+    assert shure_protocol.frame('ulxd', '< REP 1 A >< REP 2 B >') == (
+        ['< REP 1 A >', '< REP 2 B >'], '')
     # ⚠️ UHF-R loses its *leading* `*`, because splitting on the delimiter and
     # re-appending it only restores the closing one. That is pre-existing
     # behaviour, preserved exactly, and it is harmless: `parse()` strips `'* '`
     # from the front before doing anything with the message. Asserted so the
     # oddity is recorded rather than rediscovered.
-    assert shure_protocol.frame('uhfr', '* REP 1 A ** REP 2 B *') == [
-        ' REP 1 A *', ' REP 2 B *',
-    ]
+    assert shure_protocol.frame('uhfr', '* REP 1 A ** REP 2 B *') == (
+        [' REP 1 A *', ' REP 2 B *'], '')
 
 
 def test_the_channel_class_comes_from_the_adapter(fake):

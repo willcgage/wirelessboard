@@ -33,7 +33,8 @@ RUN apt-get update && \
 COPY py/ py/
 COPY demo.html ./
 COPY --from=frontend /usr/src/app/static/ static/
-COPY democonfig.json package.json ./
+# dcid.json is the list of models discovery accepts; without it none are found.
+COPY democonfig.json package.json dcid.json ./
 
 RUN pip3 install --no-cache-dir -r py/requirements.txt
 

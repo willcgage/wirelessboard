@@ -1,4 +1,4 @@
-import 'whatwg-fetch';
+import { applyGroupUpdate } from './group-membership.mjs';
 import { viewerCount } from './viewer-scope.mjs';
 import { renderPlanChangeNotice } from './plan-change-notice.js';
 import { updateGIFBackgrounds } from './gif.js';
@@ -97,8 +97,7 @@ function JsonUpdate() {
 }
 
 function updateGroup(data) {
-  micboard.groups[data.group].title = data.title;
-  micboard.groups[data.group].slots = data.slots;
+  applyGroupUpdate(micboard.groups, data);
   if (micboard.group === data.group) {
     renderGroup(data.group);
   }

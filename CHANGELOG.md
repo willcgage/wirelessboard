@@ -2,13 +2,45 @@
 
 ## [Unreleased]
 ### Added
-- _Nothing yet._
+- **Mic handoffs, driven by Planning Center Live (#122).** A slot can carry a chain: "slot 7
+  goes to whoever is scheduled in *One Last Thing* when Live reaches the item *One Last
+  Thing*". Set under Live options → Mic handoffs, for every rule set or just one, so a special
+  service can pass mics around differently from a Sunday. Before the switch the card shows
+  "next: …"; with Live not running it stays on the slot's own person. Display only: the sync
+  still writes each slot's own assignment, so a re-sync never undoes a handoff, and people a
+  chain hands a mic to no longer count as unmatched.
 
 ### Changed
-- _Nothing yet._
+- **The board moves on to the next plan by itself once a service is over.** On 2026-11-29 the
+  venue board was still showing the previous Sunday's plan the next Sunday morning, Live strip
+  and all, because nothing ever advanced it. When the watched service has ended, the watcher
+  now names the soonest upcoming plan across the service types the board follows (new:
+  Matching → *Services this board moves between*, so a Wednesday youth night comes before next
+  Sunday), and where automatic sync is on it syncs that plan. A plan with nobody scheduled is
+  never applied, so a "No Worship" week cannot empty the board, and never passed over either: the
+  board asks again every 15 minutes until the plan has people or its date passes. After a restart
+  the board picks up the soonest plan the same way instead of having no plan at all.
+- **Lint can fail a build.** It was set to carry on, so errors piled up unseen.
+- Removed three Google packages, two front-end packages and some server code that nothing used.
 
 ### Fixed
-- _Nothing yet._
+- **Saving while the receivers reload no longer wipes `config.json`.** A save empties and reloads
+  the settings over two seconds; a second save in that window wrote the empty ones.
+- **A blank channel name on one receiver no longer freezes every board.**
+- **Renaming a group no longer blanks other boards showing it.** They copied a channel list the
+  rename never sent.
+- **Only photos and videos are served from the background folder.** Any file in it used to be, and
+  the folder can be changed without a login.
+- **A receiver message split across two network reads is put back together** instead of showing
+  half a name, and a receiver that closes its connection is marked as gone at once.
+- **On Windows, losing every receiver no longer stops the board reading them until a restart.**
+- **A sync that overlaps a receiver save writes to the channels now on the board**, not to the
+  ones the save replaced.
+- **Docker installs can discover receivers.** The image was missing the list of Shure models.
+- **A background folder given with `-b` that disappears no longer stops the server**, and the
+  folder is read at most every ten seconds rather than once a second for every open board.
+- **Names are shown as text, never run as HTML**, on the cards, the group list and in Planning
+  Center messages.
 
 ## [2.0.0-beta.26] - 2026-11-29
 

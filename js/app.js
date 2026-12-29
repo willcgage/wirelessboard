@@ -2,7 +2,6 @@
 import { Modal } from 'bootstrap';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import QRCode from 'qrcode';
-import 'whatwg-fetch';
 
 import { renderGroup } from './channelview.js';
 import { initLiveData } from './data.js';
@@ -176,7 +175,7 @@ export function updateNavLinks() {
       str = `${i}:`;
     }
     const el = document.getElementById(`go-group-${i}`);
-    if (el) el.innerHTML = str;
+    if (el) el.textContent = str;
   }
 }
 
