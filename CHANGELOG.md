@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 ### Added
+- _Nothing yet._
+
+### Changed
+- _Nothing yet._
+
+### Fixed
+- _Nothing yet._
+
+## [2.0.0-beta.27] - 2026-12-28
+
+Mics can change hands during a service, and the board moves itself on to the next one. It also
+carries the fixes from an audit of the whole project, several of which could blank the wall or lose
+its settings. None of it has run on real receivers yet, so try it on a day without a service.
+### Added
 - **Mic handoffs, driven by Planning Center Live (#122).** A slot can carry a chain: "slot 7
   goes to whoever is scheduled in *One Last Thing* when Live reaches the item *One Last
   Thing*". Set under Live options → Mic handoffs, for every rule set or just one, so a special
