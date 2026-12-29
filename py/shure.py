@@ -1,8 +1,6 @@
 import time
 import select
 import queue
-import atexit
-import sys
 import logging
 
 from networkdevice import ShureNetworkDevice
@@ -113,17 +111,3 @@ def SocketService():
 
         for rx in error_socks:
             rx.set_rx_com_status('DISCONNECTED')
-
-
-
-# @atexit.register
-def on_exit():
-    connected = [rx for rx in NetworkDevices if rx.rx_com_status == 'CONNECTED']
-    for rx in connected:
-        rx.disable_metering()
-    time.sleep(50)
-    sys.exit(0)
-
-# atexit.register(on_exit)
-# signal.signal(signal.SIGTERM, on_exit)
-# signal.signal(signal.SIGINT, on_exit)

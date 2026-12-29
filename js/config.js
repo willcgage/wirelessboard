@@ -4000,7 +4000,9 @@ function renderHandoffEditor(pcoCfg) {
   if (add && !add.dataset.wired) {
     add.dataset.wired = '1';
     add.addEventListener('click', () => {
-      list.appendChild(handoffRowElement({ slot: '', profile: '', position: '', at_item: '' }, profiles));
+      list.appendChild(handoffRowElement({
+        slot: '', profile: '', position: '', at_item: '',
+      }, profiles));
     });
   }
 }

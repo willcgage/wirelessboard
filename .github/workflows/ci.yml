@@ -46,7 +46,6 @@ jobs:
           python -m pip install pytest
       - name: Lint JavaScript
         run: npm run lint
-        continue-on-error: true
       - name: Build frontend bundle
         run: npm run build
         # static/ is committed, so it can fall behind js/ with nothing to say

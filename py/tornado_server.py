@@ -361,7 +361,8 @@ def _section(name, produce, fallback):
         return produce()
     except Exception:
         logger.exception('/data.json: the %s section could not be built', name)
-        _DATA_JSON_FAILURES.append(name)
+        if name not in _DATA_JSON_FAILURES:
+            _DATA_JSON_FAILURES.append(name)
         return fallback
 
 

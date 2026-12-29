@@ -2,8 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rowsFromChains, chainsFromRows, describeHandoffs } from './handoff-editor.mjs';
 
-const STORED = [{ slot: 7, profile: '', steps: [
-  { position: 'One Last Thing', at_item: 'One Last Thing' }] }];
+const STORED = [{
+  slot: 7,
+  profile: '',
+  steps: [
+    { position: 'One Last Thing', at_item: 'One Last Thing' }],
+}];
 
 test('⭐ rows and chains round-trip', () => {
   assert.deepEqual(chainsFromRows(rowsFromChains(STORED)), STORED);
@@ -11,9 +15,15 @@ test('⭐ rows and chains round-trip', () => {
 
 test('⭐ rows for one slot and rule set are one chain, in order', () => {
   const chains = chainsFromRows([
-    { slot: '4', profile: 'special', position: 'Drama 1', at_item: 'Scene 1' },
-    { slot: '4', profile: 'special', position: 'Drama 2', at_item: 'Scene 2' },
-    { slot: '4', profile: '', position: 'Host', at_item: 'Close' },
+    {
+      slot: '4', profile: 'special', position: 'Drama 1', at_item: 'Scene 1',
+    },
+    {
+      slot: '4', profile: 'special', position: 'Drama 2', at_item: 'Scene 2',
+    },
+    {
+      slot: '4', profile: '', position: 'Host', at_item: 'Close',
+    },
   ]);
   assert.equal(chains.length, 2);
   assert.deepEqual(chains[0].steps.map((s) => s.position), ['Drama 1', 'Drama 2']);

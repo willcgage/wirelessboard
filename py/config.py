@@ -159,11 +159,6 @@ def get_background_defaults() -> Dict[str, Any]:
     return copy.deepcopy(ensure_background_defaults())
 
 
-def get_background_default_mode() -> str:
-    defaults = ensure_background_defaults()
-    return defaults.get('mode', DEFAULT_BACKGROUND_SETTINGS['mode'])
-
-
 def _normalize_background_mode(value: Optional[str]) -> Optional[str]:
     if value is None:
         return None
@@ -269,22 +264,6 @@ def ensure_discovery_defaults() -> Dict[str, Any]:
 def get_discovery_settings() -> Dict[str, Any]:
     return copy.deepcopy(ensure_discovery_defaults())
 
-
-def update_discovery_settings(payload: Optional[Dict[str, Any]], *, persist: bool = True) -> Dict[str, Any]:
-    normalized = normalize_discovery_settings(payload)
-    config_tree['discovery'] = normalized
-    if persist:
-        save_current_config()
-    logger.info(
-        'Discovery settings updated',
-        extra={'context': {
-            'auto': normalized['auto'],
-            'subnet_count': len(normalized['subnets']),
-            'scan_interval': normalized['scan_interval'],
-            'timeout_ms': normalized['timeout_ms'],
-        }}
-    )
-    return copy.deepcopy(normalized)
 
 def uuid_init():
     if 'uuid' not in config_tree:
@@ -511,22 +490,6 @@ def update_logging_settings(payload: Dict[str, Any]) -> Dict[str, Any]:
     return copy.deepcopy(normalized)
 
 
-def get_cloud_settings() -> Dict[str, Any]:
-    return copy.deepcopy(config_tree.get('cloud', {}))
-
-
-def get_slot_media_sources() -> Dict[str, Any]:
-    return copy.deepcopy(config_tree['cloud'].get('slot_sources', {}))
-
-
-def update_slot_media_sources(payload: Dict[str, Any], *, persist: bool = True) -> Dict[str, Any]:
-    if not isinstance(payload, dict):
-        raise ValueError('slot source payload must be an object')
-    config_tree['cloud']['slot_sources'] = copy.deepcopy(payload)
-    if persist:
-        save_current_config()
-    return copy.deepcopy(config_tree['cloud']['slot_sources'])
-
 # https://stackoverflow.com/questions/404744/determining-application-path-in-a-python-exe-generated-by-pyinstaller
 def app_dir(folder=None):
     if getattr(sys, 'frozen', False):
@@ -554,7 +517,6 @@ def default_gif_dir():
     path = config_path('backgrounds')
     if not os.path.exists(path):
         os.makedirs(path)
-    print("GIFCHECK!")
     return path
 
 def get_gif_dir():

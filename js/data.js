@@ -1,4 +1,3 @@
-import 'whatwg-fetch';
 import { applyGroupUpdate } from './group-membership.mjs';
 import { viewerCount } from './viewer-scope.mjs';
 import { renderPlanChangeNotice } from './plan-change-notice.js';

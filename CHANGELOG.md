@@ -20,6 +20,8 @@
   never applied, so a "No Worship" week cannot empty the board, and never passed over either: the
   board asks again every 15 minutes until the plan has people or its date passes. After a restart
   the board picks up the soonest plan the same way instead of having no plan at all.
+- **Lint can fail a build.** It was set to carry on, so errors piled up unseen.
+- Removed three Google packages, two front-end packages and some server code that nothing used.
 
 ### Fixed
 - **Saving while the receivers reload no longer wipes `config.json`.** A save empties and reloads
