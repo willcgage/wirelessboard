@@ -7,6 +7,7 @@ import {
   membershipRows,
   membershipPayload,
   membershipSummary,
+  applyGroupUpdate,
 } from './group-membership.mjs';
 
 const SLOTS = [
@@ -174,4 +175,16 @@ test('an empty group reads as something to fix, not as a fact', () => {
     membershipSummary([{ label: 'Lisa Toews', checked: true }, { label: 'X', checked: false }]),
     'Lisa Toews',
   );
+});
+
+test('⛔⛔ a rename from another board keeps the channels it did not mention', () => {
+  const groups = { 2: { title: 'Band', slots: [1, 2], hide_charts: true } };
+  applyGroupUpdate(groups, { group: 2, title: 'Worship' });
+  assert.deepEqual(groups[2], { title: 'Worship', slots: [1, 2], hide_charts: true });
+});
+
+test('a group this board has never heard of is added rather than throwing', () => {
+  const groups = {};
+  applyGroupUpdate(groups, { group: 3, title: 'Youth' });
+  assert.deepEqual(groups[3], { title: 'Youth', slots: [], hide_charts: false });
 });

@@ -65,7 +65,8 @@ class ChannelDevice:
         return raw
 
     def get_chan_name(self):
-        name = self.chan_name_raw.split()
+        # A receiver can report a blank name.
+        name = self.chan_name_raw.split() or ['']
         prefix = re.match("([A-Za-z]+)?([-]?)([0-9])+", name[0])
 
         chan_id = ''
@@ -74,7 +75,7 @@ class ChannelDevice:
         if prefix:
             chan_id = name[0]
             chan_name = ' '.join(name[1:])
-        elif name[0] == 'IEM' and len(name[1]) == 1:
+        elif name[0] == 'IEM' and len(name) > 1 and len(name[1]) == 1:
             chan_id = ' '.join(name[:2])
             chan_name = ' '.join(name[2:])
         else:

@@ -167,7 +167,7 @@ function updateFrequency(slotSelector, data) {
 // wants the equipment with the person's name stripped off.
 
 function updateName(slotSelector, data) {
-  slotSelector.querySelector('p.name').innerHTML = data.name;
+  slotSelector.querySelector('p.name').textContent = data.name;
   updateBackground(slotSelector.querySelector('.mic_name'));
   // There used to be a second line here reading extended_name straight out of
   // the config. It always printed what `p.name` had just printed: get_chan_name

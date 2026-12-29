@@ -140,3 +140,30 @@ def test_a_person_alone_is_enough():
     assert chan_name == 'Sam Reed'
     # The device's own id survives; only the person was assigned.
     assert chan_id == 'MIC4'
+
+
+@pytest.mark.parametrize('live_name, shown', [('', ''), ('IEM', 'IEM')])
+def test_a_blank_or_one_word_label_does_not_raise(live_name, shown):
+    # ⛔ A blank one took the receiver off the board and stopped live updates
+    # for every board.
+    assert chan({'slot': 1, 'channel': 1}, live_name).get_chan_name() == ('', shown)
+
+
+def test_one_bad_channel_does_not_stop_the_updates_after_it(monkeypatch):
+    import shure
+    import tornado_server
+
+    class Bad:
+        def ch_json_mini(self):
+            raise IndexError
+
+    sent = []
+    monkeypatch.setattr(tornado_server.SocketHandler, 'broadcast', classmethod(lambda cls, d: sent.append(d)))
+    monkeypatch.setattr(shure, 'chart_update_list', [])
+    monkeypatch.setattr(shure, 'data_update_list', [Bad()])
+    with pytest.raises(IndexError):
+        tornado_server.SocketHandler.ws_dump()
+
+    shure.chart_update_list.append({'slot': 1})
+    tornado_server.SocketHandler.ws_dump()
+    assert len(sent) == 1

@@ -176,7 +176,7 @@ export function updateNavLinks() {
       str = `${i}:`;
     }
     const el = document.getElementById(`go-group-${i}`);
-    if (el) el.innerHTML = str;
+    if (el) el.textContent = str;
   }
 }
 

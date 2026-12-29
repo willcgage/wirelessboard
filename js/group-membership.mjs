@@ -78,6 +78,20 @@ export function toggleMembership(current, slotNumber, shouldBeIn) {
 }
 
 /**
+ * Apply a group change broadcast by the server to a board's own table.
+ *
+ * ⛔ Absent means "not edited", as in `update_group`: a rename carries no
+ * `slots`, and copying the missing list blanked every other board on that group.
+ */
+export function applyGroupUpdate(groups, data) {
+  const entry = groups[data.group] || { slots: [], title: '', hide_charts: false };
+  ['title', 'slots', 'hide_charts'].forEach((field) => {
+    if (field in data) entry[field] = data[field];
+  });
+  groups[data.group] = entry;
+}
+
+/**
  * One row per channel on the board, for the picker in a single group.
  *
  * Every slot is listed, not only the unclaimed ones: a channel can belong to

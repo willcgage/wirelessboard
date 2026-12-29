@@ -3561,7 +3561,7 @@ function loadPcoTeams() {
       appendPcoLog(`Found ${(resp.teams || []).length} team(s) on the selected plan.`);
     })
     .catch((err) => {
-      host.innerHTML = `<span class="text-danger small">${formatError(err)}</span>`;
+      host.innerHTML = `<span class="text-danger small">${escapeHtml(formatError(err))}</span>`;
       appendPcoLog(`Failed to load teams: ${formatError(err)}`, 'error');
     });
 }
@@ -4514,14 +4514,14 @@ function handleNotePreview() {
       const respSource = resp.note_source || source;
       const notes = Array.isArray(resp.notes) ? resp.notes : [];
       if (notes.length === 0 && resultEl) {
-        resultEl.innerHTML = `<span class="text-warning">No ${respSource === 'plan' ? 'plan' : 'people'} notes found for "${catName}".</span>`;
+        resultEl.innerHTML = `<span class="text-warning">No ${respSource === 'plan' ? 'plan' : 'people'} notes found for "${escapeHtml(catName)}".</span>`;
       } else {
         renderNotePreviewResults(resultEl, notes, resp.plan_id || planId, `${catName} (${respSource === 'plan' ? 'Plan' : 'People'})`);
       }
       appendPcoLog(`Fetched ${notes.length} ${respSource === 'plan' ? 'plan' : 'people'} note(s) for "${catName}" (plan ${resp.plan_id || planId}).`);
     })
     .catch((err) => {
-      if (resultEl) resultEl.innerHTML = `<span class="text-danger">${formatError(err)}</span>`;
+      if (resultEl) resultEl.innerHTML = `<span class="text-danger">${escapeHtml(formatError(err))}</span>`;
       appendPcoLog(`Failed to fetch notes: ${formatError(err)}`, 'error');
     })
     .finally(() => {
@@ -4822,7 +4822,7 @@ function handlePcoSync(dryRun = false) {
       if (jsonEl) jsonEl.textContent = JSON.stringify(resp, null, 2);
       if (!resp || !resp.ok) {
         const message = (resp && resp.error) || (dryRun ? 'Preview failed' : 'Sync failed');
-        if (summaryEl) summaryEl.innerHTML = `<span class="text-danger">${message}</span>`;
+        if (summaryEl) summaryEl.innerHTML = `<span class="text-danger">${escapeHtml(message)}</span>`;
         appendPcoLog(`PCO ${dryRun ? 'preview' : 'sync'} failed: ${message}`, 'error');
         return;
       }
@@ -4840,7 +4840,7 @@ function handlePcoSync(dryRun = false) {
       if (resp.dry_run) {
         summaryParts.push('<strong>preview only — nothing saved</strong>');
       }
-      summaryParts.push(`Plan ${planId}`);
+      summaryParts.push(`Plan ${escapeHtml(planId)}`);
       if (unmatched.length) summaryParts.push(`${unmatched.length} unmatched`);
       // ⛔ What a sync takes *off* the board, and what it refuses to guess at,
       // used to be appended here (#135). The diff headline now says both, in
@@ -4868,7 +4868,7 @@ function handlePcoSync(dryRun = false) {
       renderSyncUnmatched(unmatched);
     })
     .catch((err) => {
-      if (summaryEl) summaryEl.innerHTML = `<span class="text-danger">${formatError(err)}</span>`;
+      if (summaryEl) summaryEl.innerHTML = `<span class="text-danger">${escapeHtml(formatError(err))}</span>`;
       appendPcoLog(`PCO ${dryRun ? 'preview' : 'sync'} request error: ${formatError(err)}`, 'error');
     });
 }
@@ -5282,7 +5282,7 @@ function refreshPlansList(options = {}) {
         // ⭐ "Next upcoming" is first and is what the select lands on, because
         // it is the right answer almost every week. Picking this Sunday's plan
         // out of a list by hand was the one chore nobody could skip (#120).
-        sel.innerHTML = `<option value="${NEXT_PLAN}">${nextPlanOptionLabel(nextPlanInfo)}</option>`
+        sel.innerHTML = `<option value="${NEXT_PLAN}">${escapeHtml(nextPlanOptionLabel(nextPlanInfo))}</option>`
           + '<option value="">Select a plan…</option>';
         plans.forEach((p) => {
           const opt = document.createElement('option');
@@ -5380,12 +5380,12 @@ function loadPeopleForSelectedService() {
       }
       appendPcoLog(`Loaded ${ppl.length} person records for plan ${resp.plan_id || planId}.`);
       try { buildAssignmentTable(ppl); } catch (e) {
-        if (assignSummary) assignSummary.innerHTML = `<span class="text-danger">Failed to build assignment list: ${e}</span>`;
+        if (assignSummary) assignSummary.innerHTML = `<span class="text-danger">Failed to build assignment list: ${escapeHtml(e)}</span>`;
         appendPcoLog(`Failed to build assignment list: ${formatError(e)}`, 'error');
       }
     })
     .catch((err) => {
-      if (summary) summary.innerHTML = `<span class="text-danger">${err}</span>`;
+      if (summary) summary.innerHTML = `<span class="text-danger">${escapeHtml(err)}</span>`;
       appendPcoLog(`Failed to load people: ${formatError(err)}`, 'error');
     });
 }
@@ -5774,7 +5774,7 @@ function autoFillAssignmentsFromNotes() {
       appendPcoLog(`Auto-fill completed: matched ${matched} slot(s).`);
     })
     .catch((err) => {
-      if (assignSummary) assignSummary.innerHTML = `<span class="text-danger">Auto-fill failed: ${err}</span>`;
+      if (assignSummary) assignSummary.innerHTML = `<span class="text-danger">Auto-fill failed: ${escapeHtml(err)}</span>`;
       appendPcoLog(`Auto-fill failed: ${formatError(err)}`, 'error');
     });
 }

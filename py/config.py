@@ -850,14 +850,9 @@ def rebuild_from_disk():
 
     Call with _RECONFIG_LOCK held.
     """
-    # Kept so a failed rebuild can put the running server back. config() below
-    # reassigns config_tree from disk, and if that raises -- a config.json that
-    # cannot be read is exactly when it does -- the process was left holding the
-    # cleared tree, serving a board with no slots, no port and no pco block
-    # until someone restarted it.
-    previous_tree = copy.deepcopy(config_tree)
-
-    config_tree.clear()
+    # config_tree stays whole until config() replaces it: the wait below is long
+    # enough for another save to land, and saving an emptied tree destroys
+    # config.json.
     for device in shure.NetworkDevices:
         # device.socket_disconnect()
         device.disable_metering()
@@ -874,6 +869,10 @@ def rebuild_from_disk():
     # unreachable -- during a service, which is when saves happen. Now that this
     # runs off the IOLoop the wait costs only this thread.
     time.sleep(2)
+
+    # Kept so a failed rebuild can put the running server back. Taken after the
+    # wait, so it includes anything saved during it.
+    previous_tree = copy.deepcopy(config_tree)
 
     try:
         config()

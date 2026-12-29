@@ -2662,6 +2662,7 @@ def watch_report() -> Dict[str, Any]:
 def forget_plan_watch() -> None:
     _PLAN_WATCH.clear()
     _AUTO_SYNC_TRIED.clear()
+    _ADVANCE_TRIED_AT.clear()
 
 
 def auto_sync_mapping() -> Dict[str, Any]:
@@ -2721,10 +2722,16 @@ def advance_decision(running: bool = False) -> Dict[str, Any]:
         return {'go': False}
     if not auto_sync_mapping().get('auto_sync'):
         return {'go': False, 'reason': 'automatic sync is off'}
-    key = ('advance', target['plan_id'])
-    if key in _AUTO_SYNC_TRIED:
-        return {'go': False, 'reason': 'already tried'}
-    return {'go': True, 'key': key, 'plan_id': target['plan_id'], 'target': target}
+    tried_at = _ADVANCE_TRIED_AT.get(target['plan_id'])
+    if tried_at is not None and time.monotonic() - tried_at < _ADVANCE_RETRY_SECONDS:
+        return {'go': False, 'reason': 'waiting to try this plan again'}
+    return {'go': True, 'plan_id': target['plan_id'], 'target': target}
+
+
+def note_advance_attempt(plan_id: Optional[str]) -> None:
+    """Start the wait before this plan is tried again. Call before the sync runs."""
+    if plan_id:
+        _ADVANCE_TRIED_AT[str(plan_id)] = time.monotonic()
 
 
 def note_auto_sync_attempt(key) -> None:
@@ -2795,24 +2802,20 @@ def upcoming_plans(pco_cfg: Dict[str, Any], headers: Dict[str, str], limit: int 
     return [plan for _when, plan in found[:limit]]
 
 
-# Plans an advance has already tried and found nobody scheduled on -- "Christmas
-# Party - No Worship" -- so the next tick moves past them instead of retrying.
-_ADVANCE_SKIPPED: set = set()
+# When an advance last tried each plan. One that could not be read, or has nobody
+# scheduled yet, is asked again after this long; it stops being the target when
+# its date passes and Planning Center no longer lists it as upcoming.
+_ADVANCE_RETRY_SECONDS = 15 * 60
+_ADVANCE_TRIED_AT: Dict[str, float] = {}
 _ADVANCE_CHECKED_AT = 0.0
 
 
 def _plan_advance_target(pco_cfg: Dict[str, Any], headers: Dict[str, str], finished_plan: str) -> Optional[Dict[str, Any]]:
     """The plan the board should move to now that `finished_plan` is over."""
     for plan in upcoming_plans(pco_cfg, headers):
-        if plan['plan_id'] == str(finished_plan) or plan['plan_id'] in _ADVANCE_SKIPPED:
-            continue
-        return plan
+        if plan['plan_id'] != str(finished_plan):
+            return plan
     return None
-
-
-def note_advance_skipped(plan_id: Optional[str]) -> None:
-    if plan_id:
-        _ADVANCE_SKIPPED.add(str(plan_id))
 
 
 def run_plan_watch() -> Dict[str, Any]:
@@ -2854,7 +2857,7 @@ def run_plan_watch() -> Dict[str, Any]:
         # Name the soonest plan so the board (and its Live strip) is not left
         # with no plan at all until somebody presses Sync.
         global _ADVANCE_CHECKED_AT
-        if time.time() - _ADVANCE_CHECKED_AT > 15 * 60:
+        if time.time() - _ADVANCE_CHECKED_AT > _ADVANCE_RETRY_SECONDS:
             auth = pco_cfg['auth']
             headers = {'Authorization': _basic_auth_header(auth['token'], auth['secret'])}
             target = _plan_advance_target(pco_cfg, headers, '')

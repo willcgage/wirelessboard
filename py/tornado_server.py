@@ -189,9 +189,10 @@ async def _advance_if_due():
     """Move the board onto the next plan once the last one is over.
 
     ⛔⛔ 2026-11-29: the venue board was still on last Sunday's plan the next
-    Sunday morning. Same three phases as every sync; a plan with nobody
-    scheduled ("Christmas Party - No Worship") is skipped, never applied --
-    applying it would empty the board.
+    Sunday morning. Same three phases as every sync. A plan that cannot be read
+    or has nobody scheduled is never applied -- that would empty the board --
+    and never passed over either: the board waits and asks again, because
+    Wednesday's roster is often still empty on Sunday afternoon.
     """
     global _AUTO_SYNC_RUNNING
 
@@ -201,7 +202,7 @@ async def _advance_if_due():
 
     _AUTO_SYNC_RUNNING = True
     try:
-        pco.note_auto_sync_attempt(decision.get('key'))
+        pco.note_advance_attempt(decision.get('plan_id'))
         started = pco.begin_sync()
         if not started.get('ok'):
             logger.warning('PCO: moving to the next plan aborted: %s', started.get('error'))
@@ -211,8 +212,7 @@ async def _advance_if_due():
         resolution = await _run_pco(
             pco.resolve_sync, started['config'], decision.get('plan_id'), None)
         if not resolution.get('ok') or not resolution.get('people'):
-            pco.note_advance_skipped(decision.get('plan_id'))
-            logger.info('PCO: skipped plan %s when moving on -- %s', decision.get('plan_id'),
+            logger.info('PCO: not moving to plan %s yet -- %s', decision.get('plan_id'),
                         resolution.get('error') or 'nobody is scheduled on it')
             return
         result = pco.finish_sync(resolution)
@@ -546,23 +546,25 @@ class SocketHandler(websocket.WebSocketHandler):
     @classmethod
     def ws_dump(cls):
         out = {}
-        if shure.chart_update_list:
-            out['chart-update'] = shure.chart_update_list
+        # Emptied before anything is built, so one bad entry costs one update
+        # instead of failing every update after it.
+        charts = shure.chart_update_list[:]
+        del shure.chart_update_list[:len(charts)]
+        channels = shure.data_update_list[:]
+        del shure.data_update_list[:len(channels)]
+        groups = config.group_update_list[:]
+        del config.group_update_list[:len(groups)]
 
-        if shure.data_update_list:
-            out['data-update'] = []
-            for ch in shure.data_update_list:
-                out['data-update'].append(ch.ch_json_mini())
-
-        if config.group_update_list:
-            out['group-update'] = config.group_update_list
+        if charts:
+            out['chart-update'] = charts
+        if channels:
+            out['data-update'] = [ch.ch_json_mini() for ch in channels]
+        if groups:
+            out['group-update'] = groups
 
         if out:
             data = json.dumps(out)
             cls.broadcast(data)
-        del shure.chart_update_list[:]
-        del shure.data_update_list[:]
-        del config.group_update_list[:]
 
 class SlotHandler(web.RequestHandler):
     def get(self):
@@ -1449,6 +1451,10 @@ class BackgroundAssetHandler(NoCacheHandler):
         return super(BackgroundAssetHandler, cls).get_absolute_path(dynamic_root, path)
 
     def validate_absolute_path(self, root, absolute_path):
+        # The folder can be pointed anywhere without a login, so the file type is
+        # what keeps this route from serving keys and documents.
+        if not absolute_path.lower().endswith(IMAGE_EXTENSIONS + VIDEO_EXTENSIONS + ('.gif',)):
+            raise web.HTTPError(404)
         dynamic_root = config.get_gif_dir()
         return super(BackgroundAssetHandler, self).validate_absolute_path(
             dynamic_root, absolute_path)

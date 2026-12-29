@@ -4,6 +4,7 @@
 and the next service was a Wednesday youth night on another service type.
 """
 
+import asyncio
 import os
 import sys
 
@@ -12,17 +13,16 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pco  # noqa: E402
+import tornado_server  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
 def clean():
     pco.forget_plan_watch()
     pco.forget_last_sync()
-    pco._ADVANCE_SKIPPED.clear()
     yield
     pco.forget_plan_watch()
     pco.forget_last_sync()
-    pco._ADVANCE_SKIPPED.clear()
 
 
 def plans_by_type(url, headers, params=None, **kwargs):
@@ -52,12 +52,6 @@ def test_the_next_plan_is_the_soonest_across_followed_types(monkeypatch):
     assert target['service_type_id'] == '1079291'
 
 
-def test_a_plan_with_nobody_scheduled_is_passed_over(monkeypatch):
-    monkeypatch.setattr(pco, '_http_get', plans_by_type)
-    pco.note_advance_skipped('92100345')
-    assert pco._plan_advance_target(CFG, {}, '92179142')['plan_id'] == '92179143'
-
-
 def test_the_finished_plan_names_the_next_one(monkeypatch):
     monkeypatch.setattr(pco, 'get_pco_config', lambda: {
         **CFG, 'auth': {'token': 't', 'secret': 's'}, 'watch_active_plan': True, 'mapping': {}})
@@ -79,8 +73,23 @@ def test_it_moves_only_when_automatic_sync_is_on(monkeypatch):
     assert decision['go'] is True and decision['plan_id'] == '92100345'
 
 
-def test_it_tries_each_plan_once(monkeypatch):
-    pco._PLAN_WATCH['advance'] = {'plan_id': '92100345'}
+@pytest.mark.parametrize('resolution', [
+    {'ok': False, 'error': 'network down'},
+    {'ok': True, 'people': []},
+])
+def test_a_plan_that_cannot_be_applied_yet_is_waited_for_not_passed_over(monkeypatch, resolution):
+    # ⛔ One failed request used to drop the plan until a restart, and the board
+    # moved on to the week after.
+    monkeypatch.setattr(pco, '_http_get', plans_by_type)
     monkeypatch.setattr(pco, 'auto_sync_mapping', lambda: {'auto_sync': True})
-    pco.note_auto_sync_attempt(pco.advance_decision()['key'])
+    monkeypatch.setattr(pco, 'begin_sync', lambda: {'ok': True, 'config': CFG})
+    monkeypatch.setattr(pco, 'resolve_sync', lambda *a: resolution)
+    monkeypatch.setattr(pco, 'finish_sync', lambda *a: pytest.fail('nothing may be written'))
+    pco._PLAN_WATCH['advance'] = pco._plan_advance_target(CFG, {}, '92179142')
+
+    asyncio.run(tornado_server._advance_if_due())
+
+    assert pco._plan_advance_target(CFG, {}, '92179142')['plan_id'] == '92100345'
     assert pco.advance_decision()['go'] is False
+    pco._ADVANCE_TRIED_AT['92100345'] -= pco._ADVANCE_RETRY_SECONDS
+    assert pco.advance_decision()['go'] is True

@@ -205,3 +205,26 @@ def test_a_save_that_fails_to_reload_keeps_the_running_config(config_file, monke
 
     assert config.config_tree.get('slots')
     assert config.config_tree.get('port') == 8058
+
+
+def test_a_save_during_the_reload_wait_keeps_the_channels(config_file, monkeypatch):
+    """Another save lands while the receivers are being dropped.
+
+    The tree used to be emptied before the wait, so that save wrote the empty
+    one over config.json.
+    """
+    import shure
+
+    def save_meanwhile(_seconds):
+        config.config_tree['port'] = 9000
+        config.save_current_config()
+
+    monkeypatch.setattr(config, 'time', type('T', (), {'sleep': staticmethod(save_meanwhile)}))
+    monkeypatch.setattr(config, 'config', lambda: config.read_json_config(str(config_file)))
+    monkeypatch.setattr(shure, 'NetworkDevices', [])
+
+    config.rebuild_from_disk()
+
+    written = json.loads(config_file.read_text())
+    assert [slot['slot'] for slot in written['slots']] == [1]
+    assert config.config_tree['port'] == 9000

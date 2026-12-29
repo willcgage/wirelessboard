@@ -110,14 +110,18 @@ class TestTheCardShowsIt:
 
 class TestTheSyncCarriesChains:
     def test_resolution_fills_chains_and_takes_handed_people_off_unmatched(self, monkeypatch):
-        monkeypatch.setattr(pco, 'resolve_assignments',
-                            lambda people, options: ([], [{'name': 'Sam Lee', 'position': 'One Last Thing'}]))
-        # Exercise only the tail of resolve_sync that #122 added.
-        chains = h.chains_for_profile(CHAIN, 'sunday')
-        handed = h.handoff_positions(chains)
-        unmatched = [u for u in [{'position': 'One Last Thing'}, {'position': 'Drums'}]
-                     if pco.pco_mapping.normalize_label(u['position']) not in handed]
-        assert unmatched == [{'position': 'Drums'}]
+        people = PEOPLE + [{'name': 'Alex Kim', 'position': 'Drums'}]
+        monkeypatch.setattr(pco, '_select_plan', lambda *a: ('162905', 'P1', None))
+        monkeypatch.setattr(pco, '_fetch_plan_people', lambda *a: ({'data': []}, None))
+        monkeypatch.setattr(pco, '_flatten_plan_people', lambda *a: people)
+        monkeypatch.setattr(pco.config, 'config_tree', {
+            'slots': [{'slot': 7, 'type': 'qlxd', 'extended_id': 'Welcome'}]}, raising=False)
+
+        result = pco.resolve_sync({
+            'auth': {'token': 't', 'secret': 's'}, 'mapping': {}, 'handoffs': CHAIN})
+
+        assert [u['position'] for u in result['unmatched']] == ['Drums']
+        assert result['handoffs'] == h.resolve_chains(h.clean_chains(CHAIN), people)
 
     def test_record_sync_keeps_the_chains_for_live(self):
         resolved = h.resolve_chains(h.clean_chains(CHAIN), PEOPLE)

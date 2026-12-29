@@ -17,11 +17,20 @@
   now names the soonest upcoming plan across the service types the board follows (new:
   Matching → *Services this board moves between*, so a Wednesday youth night comes before next
   Sunday), and where automatic sync is on it syncs that plan. A plan with nobody scheduled is
-  skipped rather than applied, so a "No Worship" week cannot empty the board. After a restart
+  never applied, so a "No Worship" week cannot empty the board, and never passed over either: the
+  board asks again every 15 minutes until the plan has people or its date passes. After a restart
   the board picks up the soonest plan the same way instead of having no plan at all.
 
 ### Fixed
-- _Nothing yet._
+- **Saving while the receivers reload no longer wipes `config.json`.** A save empties and reloads
+  the settings over two seconds; a second save in that window wrote the empty ones.
+- **A blank channel name on one receiver no longer freezes every board.**
+- **Renaming a group no longer blanks other boards showing it.** They copied a channel list the
+  rename never sent.
+- **Only photos and videos are served from the background folder.** Any file in it used to be, and
+  the folder can be changed without a login.
+- **Names are shown as text, never run as HTML**, on the cards, the group list and in Planning
+  Center messages.
 
 ## [2.0.0-beta.26] - 2026-11-29
 
